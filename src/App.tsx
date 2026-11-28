@@ -64,11 +64,20 @@ const AppContent: React.FC = () => {
   const { activeSection, publicRoute, adminRoute, studentRoute } = useApp();
 
   React.useEffect(() => {
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-scroll-reveal]'));
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+    // Public page sections join the same reveal system as individually marked elements.
+    if (activeSection === 'public') {
+      document.querySelectorAll<HTMLElement>('main section:not([data-scroll-reveal])').forEach((section) => {
+        section.setAttribute('data-scroll-reveal', 'up');
+      });
+    }
+
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-scroll-reveal]:not(.is-visible)'));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || !('IntersectionObserver' in window)) {
       nodes.forEach((node) => node.classList.add('is-visible'));
       return;
     }
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -76,7 +85,8 @@ const AppContent: React.FC = () => {
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.02, rootMargin: '0px 0px -5% 0px' });
+    }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [activeSection, publicRoute, adminRoute, studentRoute]);
