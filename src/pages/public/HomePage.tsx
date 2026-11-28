@@ -31,7 +31,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F4F6F9]">
       {/* 1. HERO SECTION WITH REAL DRONE AERIAL PHOTOGRAPHY */}
-      <section className="relative bg-[#10385F] text-white overflow-hidden">
+      <section className="home-hero relative bg-[#10385F] text-white overflow-hidden">
         {/* Drone Image Background with enhanced visibility and high-contrast readability */}
         <Reveal variant="image" className="absolute inset-0 z-0">
           <img
