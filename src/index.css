@@ -418,3 +418,44 @@ button, a { -webkit-tap-highlight-color: transparent; }
     will-change: auto !important;
   }
 }
+
+
+/* Shared institutional navigation and workspace framing */
+.site-header {
+  box-shadow: 0 8px 24px -22px rgba(16, 56, 95, .42);
+  border-color: rgba(16, 56, 95, .10);
+}
+.site-header-inner > div { min-width: 0; }
+.workspace-sidebar {
+  box-shadow: 8px 0 28px -28px rgba(11, 39, 67, .65);
+}
+.workspace-sidebar nav button {
+  min-height: 40px;
+  border: 1px solid transparent;
+}
+.workspace-sidebar nav button:hover {
+  background: rgba(255, 255, 255, .075);
+}
+.workspace-sidebar nav button[aria-current="page"] {
+  border-color: rgba(255, 255, 255, .10);
+}
+.workspace-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  min-height: 64px;
+  background: rgba(255, 255, 255, .94);
+  backdrop-filter: blur(14px);
+  border-color: rgba(16, 56, 95, .10);
+}
+.workspace-content {
+  width: 100%;
+  min-width: 0;
+}
+.workspace-content > * {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .workspace-content { padding: 1rem; }
+  .workspace-topbar { padding-inline: 1rem; }
+}
