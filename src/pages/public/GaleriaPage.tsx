@@ -18,7 +18,7 @@ export const GaleriaPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F4F6F9]">
       {/* Header */}
-      <div className="relative bg-[#10385F] text-white py-16 sm:py-20 overflow-hidden">
+      <div className="institutional-page-hero relative bg-[#10385F] text-white py-16 sm:py-20 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img
             src="/images/Foto da escola feita com drone.jpg"
@@ -49,7 +49,7 @@ export const GaleriaPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+      <div className="institutional-page-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
         {/* Category Filter Tabs matching mockup */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {categories.map((cat) => (
