@@ -24,7 +24,7 @@ export const ContactosPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F4F6F9]">
       {/* Header */}
-      <div className="relative bg-[#10385F] text-white py-16 sm:py-20 overflow-hidden">
+      <div className="institutional-page-hero relative bg-[#10385F] text-white py-16 sm:py-20 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img
             src="/images/Mulher numa sala cheia de microscópios .jpg"
@@ -55,7 +55,7 @@ export const ContactosPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="institutional-page-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Left Column: Official Contacts & Text Location */}
           <div className="lg:col-span-5 space-y-6">
