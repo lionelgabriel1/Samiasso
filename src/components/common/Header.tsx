@@ -43,7 +43,7 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-colors">
+      <header className="site-header sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-colors">
         {/* Top Institutional Notification Bar */}
         <div className="bg-[#10385F] text-white text-[11px] py-1.5 px-4 hidden sm:block">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -85,7 +85,7 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Main Nav Bar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20">
             {/* Logo with official circular emblem */}
             <button
