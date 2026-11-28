@@ -37,7 +37,7 @@ export const HomePage: React.FC = () => {
           <img
             src="/images/Foto da escola feita com drone.jpg"
             alt="Fotografia aérea do Instituto Técnico Privado de Saúde Samiasso"
-            className="w-full h-full object-cover object-center opacity-100 scale-100 contrast-[1.12] saturate-[1.08] brightness-[1.04] transition-transform duration-1000 ease-out"
+            className="w-full h-full object-cover object-center opacity-100 contrast-[1.08] saturate-[1.04] brightness-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#10385F]/78 via-[#10385F]/48 to-[#10385F]/22" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#10385F]/90 via-transparent to-black/10" />
@@ -126,7 +126,7 @@ export const HomePage: React.FC = () => {
               <img
                 src="/images/Duas estudantes no laboratório.jpg"
                 alt="Alunos do ITPSS em aula prática no laboratório"
-                className="w-full h-[360px] object-cover group-hover:scale-105 transition-transform duration-500"
+                className="w-full h-[360px] object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#10385F]/60 via-transparent to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 text-white text-xs bg-black/40 backdrop-blur-md p-3 rounded-xl border border-white/10">
