@@ -207,7 +207,7 @@ export const HomePage: React.FC = () => {
               <Reveal
                 key={course.id}
                 delay={courses.findIndex((item) => item.id === course.id) * 100}
-                className="bg-white rounded-2xl overflow-hidden shadow-xs img-card-interactive border border-slate-200/80 flex flex-col group cursor-pointer"
+                data-scroll-reveal="up" className="bg-white rounded-2xl overflow-hidden shadow-xs img-card-interactive border border-slate-200/80 flex flex-col group cursor-pointer"
                 onClick={() => goTo('matriculas', course.id)}
               >
                 {/* Course Image */}
@@ -343,7 +343,7 @@ export const HomePage: React.FC = () => {
                   date: 'Ano Letivo 2026',
                 })
               }
-              className="rounded-2xl overflow-hidden shadow-xs img-card-interactive group cursor-pointer border border-slate-100 bg-white"
+              data-scroll-reveal="up" className="rounded-2xl overflow-hidden shadow-xs img-card-interactive group cursor-pointer border border-slate-100 bg-white"
             >
               <div className="h-60 img-zoom-container bg-slate-100">
                 <img
@@ -372,7 +372,7 @@ export const HomePage: React.FC = () => {
                   date: 'Ano Letivo 2026',
                 })
               }
-              className="rounded-2xl overflow-hidden shadow-xs img-card-interactive group cursor-pointer border border-slate-100 bg-white"
+              data-scroll-reveal="up" className="rounded-2xl overflow-hidden shadow-xs img-card-interactive group cursor-pointer border border-slate-100 bg-white"
             >
               <div className="h-60 img-zoom-container bg-slate-100">
                 <img
@@ -401,7 +401,7 @@ export const HomePage: React.FC = () => {
                   date: 'Ano Letivo 2026',
                 })
               }
-              className="rounded-2xl overflow-hidden shadow-xs img-card-interactive group cursor-pointer border border-slate-100 bg-white"
+              data-scroll-reveal="up" className="rounded-2xl overflow-hidden shadow-xs img-card-interactive group cursor-pointer border border-slate-100 bg-white"
             >
               <div className="h-60 img-zoom-container bg-slate-100">
                 <img
