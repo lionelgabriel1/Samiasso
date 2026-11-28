@@ -24,12 +24,8 @@ export const Reveal: React.FC<RevealProps> = ({
     const element = ref.current;
     if (!element) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setIsVisible(true);
-      return;
-    }
-
-    if (!('IntersectionObserver' in window)) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || !('IntersectionObserver' in window)) {
       setIsVisible(true);
       return;
     }
@@ -38,10 +34,10 @@ export const Reveal: React.FC<RevealProps> = ({
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
-          observer.disconnect();
+          observer.unobserve(element);
         }
       },
-      { threshold: 0.01, rootMargin: '0px 0px -4% 0px' },
+      { threshold: 0.08, rootMargin: '0px 0px -7% 0px' },
     );
 
     observer.observe(element);
