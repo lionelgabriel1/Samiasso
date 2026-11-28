@@ -67,7 +67,7 @@ export const StudentDashboard: React.FC = () => {
   );
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="student-dashboard space-y-8">
       {/* 1. STUDENT INSTITUTIONAL ID CARD (All 7 required items) */}
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs relative overflow-hidden">
         <div className="absolute top-0 right-0 w-80 h-80 bg-blue-50/50 rounded-full blur-3xl -z-0 pointer-events-none" />
@@ -169,10 +169,10 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 1: Minipautas */}
           <button
             onClick={() => setStudentRoute('resultados')}
-            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1456A0] flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1456A0] flex items-center justify-center mb-3 transition-colors">
                 <Award className="w-5 h-5" />
               </div>
               <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
@@ -191,10 +191,10 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 2: Declarações */}
           <button
             onClick={() => setStudentRoute('pedidos')}
-            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#F28C28] flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#F28C28] flex items-center justify-center mb-3 transition-colors">
                 <FileText className="w-5 h-5" />
               </div>
               <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
@@ -213,10 +213,10 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 3: Cadernetas */}
           <button
             onClick={() => setStudentRoute('cadernetas')}
-            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3 transition-colors">
                 <BookOpen className="w-5 h-5" />
               </div>
               <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
@@ -235,10 +235,10 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 4: Certificados */}
           <button
             onClick={() => setStudentRoute('certificados')}
-            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 transition-colors">
                 <FileCheck2 className="w-5 h-5" />
               </div>
               <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
@@ -257,10 +257,10 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 5: Justificação de Faltas */}
           <button
             onClick={() => setStudentRoute('faltas')}
-            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3 transition-colors">
                 <CalendarX className="w-5 h-5" />
               </div>
               <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
@@ -279,10 +279,10 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 6: Transferências */}
           <button
             onClick={() => setStudentRoute('transferencias')}
-            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3 transition-colors">
                 <ArrowRightLeft className="w-5 h-5" />
               </div>
               <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
@@ -305,7 +305,7 @@ export const StudentDashboard: React.FC = () => {
           >
             <div className="flex items-start justify-between">
               <div>
-                <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#F28C28] flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#F28C28] flex items-center justify-center mb-3 transition-colors">
                   <Receipt className="w-5 h-5" />
                 </div>
                 <h4 className="font-extrabold text-sm text-[#10385F] group-hover:text-[#1456A0] transition-colors">
