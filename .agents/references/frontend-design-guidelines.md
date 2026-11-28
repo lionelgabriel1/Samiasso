@@ -170,3 +170,23 @@ Uma alteração visual deve incluir:
 - Testes funcionais relevantes.
 - Verificação visual responsiva.
 - Lista explícita de limitações ou verificações não executadas.
+
+## 11. Referências técnicas consultadas para o redesign
+
+Princípios aplicados na camada de movimento e interação:
+
+- **Chrome for Developers — Scroll entry and exit effects**: usar deteção de suporte, respeitar `prefers-reduced-motion` e limitar animações a propriedades compostas como `opacity` e `transform`. Para compatibilidade ampla, usar `IntersectionObserver` como fallback quando apropriado.
+  https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/scroll-entry-exit-effects
+- **MDN — Scroll-driven animation timelines**: compreender a diferença entre animações acionadas pelo scroll e animações cujo progresso acompanha o scroll; evitar trabalho de JavaScript contínuo no evento `scroll`.
+  https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Scroll-driven_animations/Timelines
+- **MDN — Using media queries for accessibility**: oferecer uma experiência sem movimento decorativo quando o sistema operativo indica preferência por movimento reduzido.
+  https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries/Using_for_accessibility
+- **Chrome for Developers — Motion**: privilegiar transições simples e propriedades que o compositor consegue tratar; usar View Transitions apenas quando melhorarem a compreensão de mudanças de estado.
+  https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/motion
+
+Aplicação ao Samiasso:
+- As entradas de secções são discretas, executadas uma vez e usam `IntersectionObserver`.
+- Imagens não devem receber zoom contínuo, flutuação, máscaras de entrada ou transformações exageradas.
+- Carrosséis devem ser introduzidos apenas onde melhoram a navegação de conteúdo; usar scroll-snap ou controlos explícitos, sem autoplay obrigatório.
+- Conteúdo essencial permanece visível sem depender de animação.
+- `prefers-reduced-motion` desativa o movimento não essencial.
