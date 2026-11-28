@@ -124,7 +124,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     <div className="min-h-screen bg-[#F4F6F9] flex flex-col lg:flex-row text-[#10385F]">
       {/* 1. DESKTOP SIDEBAR */}
       <aside
-        className={`hidden lg:flex flex-col bg-[#10385F] text-white transition-all duration-300 relative border-r border-[#0b2743] shrink-0 ${
+        className={`workspace-sidebar hidden lg:flex flex-col bg-[#10385F] text-white transition-all duration-300 relative border-r border-[#0b2743] shrink-0 ${
           isSidebarCollapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -327,7 +327,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       {/* 3. MAIN ADMIN CONTENT CONTAINER */}
       <div className="flex-1 flex flex-col overflow-x-hidden min-h-screen">
         {/* Topbar */}
-        <header className="h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between shrink-0 shadow-2xs">
+        <header className="workspace-topbar h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between shrink-0 shadow-2xs">
           <div className="flex items-center gap-3">
             <h1 className="text-lg font-extrabold text-[#10385F] capitalize">
               {adminRoute.replace('-', ' ')}
@@ -368,7 +368,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         </header>
 
         {/* Content Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="workspace-content flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           {children}
         </main>
       </div>
