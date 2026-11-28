@@ -154,7 +154,7 @@ export const AdminDashboard: React.FC = () => {
       {/* 5 KPI Metric Cards matching mockup */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {/* Total de Alunos */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Total de alunos</span>
             <div className="p-1.5 rounded-lg bg-blue-50 text-[#1456A0]">
@@ -168,7 +168,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Docentes */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Docentes</span>
             <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
@@ -180,7 +180,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Turmas */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Turmas</span>
             <div className="p-1.5 rounded-lg bg-teal-50 text-teal-600">
@@ -192,7 +192,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Cursos */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Cursos</span>
             <div className="p-1.5 rounded-lg bg-amber-50 text-[#F28C28]">
@@ -228,7 +228,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Row 1 Charts: Evolução das Matrículas & Distribuição por Curso */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Line Chart */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div data-scroll-reveal="up" className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-[#10385F]">Evolução das matrículas</h3>
@@ -269,7 +269,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Donut Chart: Distribuição por curso */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div data-scroll-reveal="up" className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div>
             <h3 className="text-base font-bold text-[#10385F]">Distribuição por curso</h3>
             <p className="text-xs text-slate-400">Percentagem de alunos matriculados</p>
@@ -326,7 +326,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Row 2: Resultados por Período & Assiduidade por Turma */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Bar Chart: Resultados por Período */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div data-scroll-reveal="up" className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-[#10385F]">Resultados por período</h3>
@@ -360,7 +360,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Progress Bars: Assiduidade por Turma */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div data-scroll-reveal="up" className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div>
             <h3 className="text-base font-bold text-[#10385F]">Assiduidade por turma</h3>
             <p className="text-xs text-slate-400">Taxa de presença às aulas e estágios</p>
