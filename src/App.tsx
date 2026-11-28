@@ -64,12 +64,18 @@ const AppContent: React.FC = () => {
   const { activeSection, publicRoute, adminRoute, studentRoute } = useApp();
 
   React.useEffect(() => {
-    // Public page sections join the same reveal system as individually marked elements.
-    if (activeSection === 'public') {
-      document.querySelectorAll<HTMLElement>('main section:not([data-scroll-reveal])').forEach((section) => {
-        section.setAttribute('data-scroll-reveal', 'up');
+    // Public sections, content cards and portal panels share one accessible reveal system.
+    const revealCandidates = [
+      'main section:not([data-scroll-reveal])',
+      'main .img-card-interactive:not([data-scroll-reveal])',
+      'main .gallery-card-premium:not([data-scroll-reveal])',
+      'main .workspace-content > *:not([data-scroll-reveal])',
+    ];
+    revealCandidates.forEach((selector) => {
+      document.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+        element.setAttribute('data-scroll-reveal', 'up');
       });
-    }
+    });
 
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-scroll-reveal]:not(.is-visible)'));
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
