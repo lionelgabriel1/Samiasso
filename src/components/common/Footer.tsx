@@ -30,20 +30,21 @@ export const Footer: React.FC = () => {
               Formando profissionais de excelência e compromisso ético para os desafios da saúde no Moxico e em Angola.
             </p>
 
-            <div className="inline-flex items-center gap-2 bg-[#0b2743] px-3 py-1.5 rounded-lg border border-white/10 text-xs text-slate-300">
-              <Shield className="w-3.5 h-3.5 text-[#F28C28]" />
+            <div className="flex items-center gap-2 text-xs text-slate-300 pt-1">
+              <Shield className="w-3.5 h-3.5 text-[#F28C28] shrink-0" />
               <span>Licença Oficial N.º {INSTITUTION_INFO.license}</span>
             </div>
           </div>
 
           {/* Quick Nav */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F28C28] mb-4">
+            <h4 className="text-xs font-bold text-[#F28C28] mb-4">
               Navegação
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-300">
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('home')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -52,6 +53,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('sobre')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -60,6 +62,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('cursos')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -68,6 +71,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('matriculas')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -76,6 +80,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('noticias')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -84,6 +89,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('galeria')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -92,6 +98,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => handleLink('contactos')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
@@ -103,7 +110,7 @@ export const Footer: React.FC = () => {
 
           {/* Contacts & Location */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F28C28] mb-4">
+            <h4 className="text-xs font-bold text-[#F28C28] mb-4">
               Contactos Oficiais
             </h4>
             <div className="space-y-3 text-xs text-slate-300">
@@ -114,13 +121,13 @@ export const Footer: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 tabular-nums">
                 <Phone className="w-4 h-4 text-[#F28C28] shrink-0" />
                 <div className="space-y-0.5">
-                  <a href={`tel:${INSTITUTION_INFO.phone1Raw}`} className="block hover:text-white">
+                  <a href={`tel:${INSTITUTION_INFO.phone1Raw}`} className="block hover:text-white transition-colors">
                     {INSTITUTION_INFO.phone1}
                   </a>
-                  <a href={`tel:${INSTITUTION_INFO.phone2Raw}`} className="block hover:text-white">
+                  <a href={`tel:${INSTITUTION_INFO.phone2Raw}`} className="block hover:text-white transition-colors">
                     {INSTITUTION_INFO.phone2}
                   </a>
                 </div>
@@ -131,7 +138,7 @@ export const Footer: React.FC = () => {
                   href={`https://wa.me/${INSTITUTION_INFO.phone1Raw}?text=Olá,%20gostaria%20de%20informações%20sobre%20as%20matrículas%20no%20ITPSS`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-colors"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>WhatsApp Oficial</span>
@@ -142,25 +149,27 @@ export const Footer: React.FC = () => {
 
           {/* Portals Access */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F28C28] mb-4">
+            <h4 className="text-xs font-bold text-[#F28C28] mb-4">
               Áreas Restritas
             </h4>
             <p className="text-xs text-slate-300 mb-3 leading-relaxed">
-              Acesso reservado aos alunos matriculados e corpo administrativo.
+              Acesso reservado aos alunos matriculados e equipa administrativa.
             </p>
             <div className="space-y-2">
               <button
+                type="button"
                 onClick={() => openAuth('student-login')}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-white transition-colors cursor-pointer border border-white/10"
               >
                 <span className="flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-sky-400" />
+                  <GraduationCap className="w-4 h-4 text-sky-300" />
                   Portal do Aluno
                 </span>
-                <span className="text-[10px] text-slate-400">Entrar →</span>
+                <span className="text-[11px] text-slate-300">Entrar →</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => openAuth('admin')}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-white transition-colors cursor-pointer border border-white/10"
               >
@@ -168,7 +177,7 @@ export const Footer: React.FC = () => {
                   <Lock className="w-4 h-4 text-[#F28C28]" />
                   Painel Administrativo
                 </span>
-                <span className="text-[10px] text-slate-400">Gestão →</span>
+                <span className="text-[11px] text-slate-300">Gestão →</span>
               </button>
             </div>
           </div>
@@ -177,9 +186,9 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>© 2026 ITPSS — Instituto Técnico Privado de Saúde Samiasso. Todos os direitos reservados.</p>
-          <div className="flex items-center gap-4 text-[11px]">
+          <div className="flex items-center gap-3 text-[11px] text-slate-300">
             <span>Luena, Moxico — Angola</span>
-            <span>•</span>
+            <span aria-hidden="true">·</span>
             <span>Licença 225/2026</span>
           </div>
         </div>

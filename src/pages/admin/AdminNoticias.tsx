@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Newspaper, Plus, Trash2, Edit2, CheckCircle2, Calendar, Eye, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
 import { NewsItem } from '../../types/index.ts';
+import { ImageWithFallback } from '../../components/common/ImageWithFallback.tsx';
 
 export const AdminNoticias: React.FC = () => {
   const { news, addNews, updateNews, deleteNews } = useApp();
@@ -15,6 +16,15 @@ export const AdminNoticias: React.FC = () => {
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [image, setImage] = useState('/images/Foto da escola feita com drone.jpg');
+
+  useEffect(() => {
+    if (!isCreating) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCreating(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isCreating]);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,11 +69,20 @@ export const AdminNoticias: React.FC = () => {
 
       {/* Create Modal */}
       {isCreating && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 space-y-4 my-8">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Publicar nova notícia"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in"
+          onClick={() => setIsCreating(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 space-y-4 my-8 animate-fade-scale"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-lg text-[#10385F]">Publicar Nova Notícia</h3>
-              <button onClick={() => setIsCreating(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setIsCreating(false)} aria-label="Fechar" className="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -163,11 +182,14 @@ export const AdminNoticias: React.FC = () => {
             className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
           >
             <div className="flex items-start gap-4">
-              <img
-                src={item.image}
-                alt={item.title}
-                className="w-20 h-16 rounded-xl object-cover shrink-0"
-              />
+              <div className="w-20 h-16 rounded-xl overflow-hidden shrink-0 bg-slate-100">
+                <ImageWithFallback
+                  src={item.image}
+                  alt={item.title}
+                  sizes="80px"
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] uppercase font-bold text-[#F28C28] bg-orange-50 px-2 py-0.5 rounded">

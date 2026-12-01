@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FileText,
   BookOpen,
@@ -52,6 +52,15 @@ export const StudentDeclaracoes: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<DeclarationRequest | null>(null);
 
+  useEffect(() => {
+    if (!selectedDoc) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedDoc(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedDoc]);
+
   if (!currentStudent) return null;
 
   const myDeclarations = declarations.filter((d) => d.studentId === currentStudent.id);
@@ -85,34 +94,35 @@ export const StudentDeclaracoes: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <h2 className="text-2xl font-black text-[#10385F]">Pedido de Declarações Oficiais</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Pedido de Declarações Oficiais</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
           Solicite declarações de frequência, com notas ou para efeitos específicos emitidas pela Secretaria Geral
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Formulário de Novo Pedido */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <div className="p-2 rounded-xl bg-blue-50 text-[#1456A0]">
+            <div className="p-2 rounded-xl bg-[#e8f0f8] text-[#1456A0]">
               <FileText className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Nova Solicitação</h3>
-              <p className="text-[11px] text-slate-400">Preencha os dados do documento pretendido</p>
+              <p className="text-[11px] text-slate-500">Preencha os dados do documento pretendido</p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Tipo de Declaração</label>
+              <label htmlFor="decl-type" className="block text-xs font-semibold text-slate-700 mb-1">Tipo de Declaração</label>
               <select
+                id="decl-type"
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as DeclarationType)}
-                className="w-full py-2.5 px-3 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1456A0]"
+                className="input-field py-2.5 px-3 text-xs"
               >
                 <option value="Declaração com Notas">Declaração com Notas (Aproveitamento)</option>
                 <option value="Declaração sem Notas">Declaração sem Notas (Frequência Escolar)</option>
@@ -124,11 +134,12 @@ export const StudentDeclaracoes: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Efeito / Finalidade</label>
+              <label htmlFor="decl-purpose" className="block text-xs font-semibold text-slate-700 mb-1">Efeito / Finalidade</label>
               <select
+                id="decl-purpose"
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
-                className="w-full py-2.5 px-3 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1456A0]"
+                className="input-field py-2.5 px-3 text-xs"
               >
                 <option value="Efeito de Estágio">Efeito de Estágio Hospitalar</option>
                 <option value="Visto / Embaixada">Visto / Serviços de Embaixada</option>
@@ -139,17 +150,18 @@ export const StudentDeclaracoes: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Observações ou Detalhes (Opcional)</label>
+              <label htmlFor="decl-obs" className="block text-xs font-semibold text-slate-700 mb-1">Observações ou Detalhes (Opcional)</label>
               <textarea
+                id="decl-obs"
                 rows={3}
                 value={observations}
                 onChange={(e) => setObservations(e.target.value)}
                 placeholder="Indique informações adicionais úteis para a emissão (ex: entidade requerente)..."
-                className="w-full p-3 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1456A0]"
+                className="input-field p-3 text-xs"
               />
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500 space-y-1">
+            <div className="p-3 rounded-xl bg-[#F4F6F9] border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-[#10385F]">
                 <Clock className="w-3.5 h-3.5 text-[#F28C28]" />
                 <span>Prazo estimado de emissão</span>
@@ -160,7 +172,7 @@ export const StudentDeclaracoes: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-[#1456A0] hover:bg-[#10385F] text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="btn-tactile w-full py-2.5 px-4 bg-[#1456A0] hover:bg-[#10385F] text-white font-bold text-xs rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
               <Send className="w-4 h-4" />
               <span>{isSubmitting ? 'A submeter...' : 'Submeter Pedido à Secretaria'}</span>
@@ -169,13 +181,13 @@ export const StudentDeclaracoes: React.FC = () => {
         </div>
 
         {/* Histórico de Pedidos */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Histórico de Declarações</h3>
-              <p className="text-[11px] text-slate-400">Acompanhe o estado de processamento dos seus pedidos</p>
+              <p className="text-[11px] text-slate-500">Acompanhe o estado de processamento dos seus pedidos</p>
             </div>
-            <span className="text-xs font-bold text-[#1456A0] bg-blue-50 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-[#1456A0] tabular-nums">
               {myDeclarations.length} pedidos
             </span>
           </div>
@@ -256,7 +268,12 @@ export const StudentDeclaracoes: React.FC = () => {
                   <p className="text-[10px] text-slate-400">Assinatura digital e carimbo institucional</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedDoc(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
+              <button
+                type="button"
+                onClick={() => setSelectedDoc(null)}
+                aria-label="Fechar pré-visualização da declaração"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -264,7 +281,7 @@ export const StudentDeclaracoes: React.FC = () => {
             <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-4 font-serif">
               <div className="text-center space-y-1">
                 <p className="font-bold uppercase tracking-wider text-[11px] text-[#10385F]">REPÚBLICA DE ANGOLA</p>
-                <p className="font-bold uppercase tracking-wider text-[11px] text-[#10385F]">GOVERNO DA PROVÍNCIA DO BENGO</p>
+                <p className="font-bold uppercase tracking-wider text-[11px] text-[#10385F]">GOVERNO DA PROVÍNCIA DO MOXICO</p>
                 <p className="font-extrabold uppercase text-xs text-[#1456A0]">INSTITUTO TÉCNICO PRIVADO DE SAÚDE SAMIASSO (ITPSS)</p>
                 <p className="text-[10px] text-slate-500 font-sans">Licença n.º 225/2026 • Luena, Moxico</p>
               </div>
@@ -337,23 +354,23 @@ export const StudentCadernetas: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <h2 className="text-2xl font-black text-[#10385F]">Caderneta Escolar do Estudante</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Caderneta Escolar do Estudante</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
           Solicitação de 1.ª via oficial ou emissão de 2.ª via por extravio, perda ou danificação
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <div className="p-2 rounded-xl bg-orange-50 text-[#F28C28]">
+            <div className="p-2 rounded-xl bg-[#fef4ea] text-[#F28C28]">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Requerer Caderneta</h3>
-              <p className="text-[11px] text-slate-400">Documento de registo escolar contínuo</p>
+              <p className="text-[11px] text-slate-500">Documento de registo escolar contínuo</p>
             </div>
           </div>
 
@@ -424,13 +441,13 @@ export const StudentCadernetas: React.FC = () => {
           </form>
         </div>
 
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Registo de Cadernetas Solicitadas</h3>
-              <p className="text-[11px] text-slate-400">Estado de impressão e levantamento na secretaria</p>
+              <p className="text-[11px] text-slate-500">Estado de impressão e levantamento na secretaria</p>
             </div>
-            <span className="text-xs font-bold text-[#F28C28] bg-orange-50 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-[#F28C28] tabular-nums">
               {myCadernetas.length} caderneta(s)
             </span>
           </div>
@@ -520,23 +537,23 @@ export const StudentCertificados: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <h2 className="text-2xl font-black text-[#10385F]">Emissão de Certificados e Diplomas</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Emissão de Certificados e Diplomas</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
           Requeira Certificados de Habilitações Literárias, Conclusão de Curso Médio e Certidões de Notas
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
               <Award className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Requerimento de Certificado</h3>
-              <p className="text-[11px] text-slate-400">Documento homologado pelo Gabinete Provincial</p>
+              <p className="text-[11px] text-slate-500">Documento homologado pelo Gabinete Provincial</p>
             </div>
           </div>
 
@@ -588,13 +605,13 @@ export const StudentCertificados: React.FC = () => {
           </form>
         </div>
 
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Histórico de Certificados</h3>
-              <p className="text-[11px] text-slate-400">Processamento e emissão ministerial</p>
+              <p className="text-[11px] text-slate-500">Processamento e emissão ministerial</p>
             </div>
-            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-emerald-700 tabular-nums">
               {myCertificates.length} registo(s)
             </span>
           </div>
@@ -697,23 +714,23 @@ export const StudentFaltas: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <h2 className="text-2xl font-black text-[#10385F]">Justificação de Faltas</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Justificação de Faltas</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
           Submeta a justificação de ausências a aulas ou estágios clínicos, anexando atestado médico ou documento comprovativo
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-700">
+            <div className="p-2 rounded-xl bg-[#e8f0f8] text-[#1456A0]">
               <Clock className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Justificar Ausência</h3>
-              <p className="text-[11px] text-slate-400">Prazo legal de submissão: até 5 dias após a falta</p>
+              <p className="text-[11px] text-slate-500">Prazo legal de submissão: até 5 dias após a falta</p>
             </div>
           </div>
 
@@ -795,7 +812,7 @@ export const StudentFaltas: React.FC = () => {
                   <span className="text-xs font-semibold text-[#1456A0] block">
                     {fileName ? fileName : 'Clique para selecionar o ficheiro (PDF ou Imagem)'}
                   </span>
-                  <span className="text-[10px] text-slate-400">Tamanho máximo: 5 MB</span>
+                  <span className="text-[10px] text-slate-500">Tamanho máximo: 1 MB (PDF, JPG ou PNG)</span>
                 </label>
               </div>
             </div>
@@ -803,7 +820,7 @@ export const StudentFaltas: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-[#1456A0] hover:bg-[#10385F] text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="btn-tactile w-full py-2.5 px-4 bg-[#1456A0] hover:bg-[#10385F] text-white font-bold text-xs rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
               <Send className="w-4 h-4" />
               <span>{isSubmitting ? 'A submeter...' : 'Submeter Justificação'}</span>
@@ -811,13 +828,13 @@ export const StudentFaltas: React.FC = () => {
           </form>
         </div>
 
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Justificações Submetidas</h3>
-              <p className="text-[11px] text-slate-400">Acompanhamento e parecer da Direção Pedagógica</p>
+              <p className="text-[11px] text-slate-500">Acompanhamento e parecer da Direção Pedagógica</p>
             </div>
-            <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-[#1456A0] tabular-nums">
               {myAbsences.length} falta(s)
             </span>
           </div>
@@ -914,23 +931,23 @@ export const StudentTransferencias: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <h2 className="text-2xl font-black text-[#10385F]">Processo de Transferência Escolar</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Processo de Transferência Escolar</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
           Solicitação de guia de transferência e certificado de aproveitamento para outro estabelecimento de ensino médio de saúde
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-700">
+            <div className="p-2 rounded-xl bg-[#e8f0f8] text-[#1456A0]">
               <Building className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Nova Solicitação de Transferência</h3>
-              <p className="text-[11px] text-slate-400">Emissão de Guia Oficial e Histórico de Notas</p>
+              <p className="text-[11px] text-slate-500">Emissão de Guia Oficial e Histórico de Notas</p>
             </div>
           </div>
 
@@ -1000,13 +1017,13 @@ export const StudentTransferencias: React.FC = () => {
           </form>
         </div>
 
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Processos de Transferência</h3>
-              <p className="text-[11px] text-slate-400">Tramitação junto à Direção Pedagógica</p>
+              <p className="text-[11px] text-slate-500">Tramitação junto à Direção Pedagógica</p>
             </div>
-            <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-[#1456A0] tabular-nums">
               {myTransfers.length} processo(s)
             </span>
           </div>
@@ -1079,6 +1096,15 @@ export const StudentPagamentos: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
 
+  useEffect(() => {
+    if (!selectedReceipt) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedReceipt(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedReceipt]);
+
   if (!currentStudent) return null;
 
   const myReceipts = paymentReceipts.filter((r) => r.studentId === currentStudent.id);
@@ -1106,20 +1132,20 @@ export const StudentPagamentos: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <h2 className="text-2xl font-black text-[#10385F]">Emolumentos e Submissão de Comprovativos</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Emolumentos e Submissão de Comprovativos</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
           Envie o talão ou bordereau bancário de pagamento de propinas, taxas e declarações para conferência manual pela Secretaria
         </p>
       </div>
 
       {/* Institutional Warning Banner */}
-      <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-[#1456A0] text-xs flex items-start gap-3">
+      <div className="surface-card p-4 bg-[#e8f0f8]/70 border-[#1456A0]/20 text-[#10385F] text-xs flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 shrink-0 text-[#1456A0] mt-0.5" />
         <div>
-          <span className="font-bold block">Conferência Manual Rigorosa pela Secretaria Geral:</span>
-          <span>
+          <span className="font-bold block">Conferência Manual Rigorosa pela Secretaria Geral</span>
+          <span className="text-slate-700">
             Os pagamentos são validados pelos operadores da Secretaria mediante reconciliação com o extrato bancário oficial do ITPSS.
             Por razões de segurança institucional, não existem cobranças diretas por cartão de crédito na plataforma.
           </span>
@@ -1128,14 +1154,14 @@ export const StudentPagamentos: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Formulário de Submissão de Comprovativo */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
               <Receipt className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Submeter Comprovativo</h3>
-              <p className="text-[11px] text-slate-400">Anexe a foto legível do talão de depósito ou transferência</p>
+              <p className="text-[11px] text-slate-500">Anexe a foto legível do talão de depósito ou transferência</p>
             </div>
           </div>
 
@@ -1286,13 +1312,13 @@ export const StudentPagamentos: React.FC = () => {
         </div>
 
         {/* Lista de Comprovativos Enviados */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-sm text-[#10385F]">Comprovativos Submetidos</h3>
-              <p className="text-[11px] text-slate-400">Estado da validação bancária</p>
+              <p className="text-[11px] text-slate-500">Estado da validação bancária</p>
             </div>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-emerald-700 tabular-nums">
               {myReceipts.length} registo(s)
             </span>
           </div>
@@ -1417,16 +1443,40 @@ export const StudentPagamentos: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
-              <span className="text-[10px] text-slate-400 block mb-1">Comprovativo Digitalizado Anexado:</span>
-              <div className="h-24 bg-white rounded-xl border border-slate-200 flex items-center justify-center text-slate-400 text-xs font-mono">
-                [Comprovativo: {selectedReceipt.receiptFileUrl}]
+            <div className="p-3 bg-[#F4F6F9] rounded-xl border border-slate-200/70 text-center space-y-2">
+              <span className="text-[11px] font-semibold text-slate-600 block">
+                Comprovativo Digitalizado Anexado ({selectedReceipt.receiptFileName})
+              </span>
+              <div className="min-h-28 bg-white rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center p-2">
+                {selectedReceipt.receiptFileType === 'image' &&
+                (selectedReceipt.receiptFileUrl.startsWith('data:image/') ||
+                  selectedReceipt.receiptFileUrl.startsWith('/') ||
+                  selectedReceipt.receiptFileUrl.startsWith('http')) ? (
+                  <img
+                    src={selectedReceipt.receiptFileUrl}
+                    alt={`Comprovativo ${selectedReceipt.receiptCode}`}
+                    className="max-h-72 w-full object-contain rounded-lg"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : selectedReceipt.receiptFileUrl.startsWith('data:application/pdf') ||
+                  selectedReceipt.receiptFileUrl.toLowerCase().endsWith('.pdf') ? (
+                  <iframe
+                    src={selectedReceipt.receiptFileUrl}
+                    title={`Comprovativo PDF ${selectedReceipt.receiptCode}`}
+                    className="w-full h-72 rounded-lg"
+                  />
+                ) : (
+                  <p className="text-xs text-slate-500 py-6 px-4">
+                    Registo demonstrativo ({selectedReceipt.receiptFileName}) sem pré-visualização binária associada. Carregue uma imagem ou PDF para pré-visualizar.
+                  </p>
+                )}
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedReceipt(null)}
-              className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+              className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-[#10385F] font-bold text-xs rounded-xl cursor-pointer transition-colors"
             >
               Fechar
             </button>
@@ -1450,65 +1500,57 @@ export const StudentNotificacoes: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 max-w-3xl animate-fade-in">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-[#10385F]">Notificações do Portal</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-2xl font-extrabold text-[#10385F] font-heading">Notificações do Portal</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
             Avisos de publicação de notas, despacho de pedidos e validação de pagamentos
           </p>
         </div>
-        <span className="text-xs font-bold text-[#1456A0] bg-blue-50 px-3 py-1 rounded-xl">
+        <span className="text-xs font-bold text-[#1456A0] tabular-nums whitespace-nowrap shrink-0">
           {myNotifications.filter((n) => !n.read).length} por ler
         </span>
       </div>
 
       <div className="space-y-3">
         {myNotifications.map((n) => (
-          <div
+          <button
             key={n.id}
+            type="button"
             onClick={() => !n.read && markNotificationAsRead(n.id)}
-            className={`p-5 rounded-3xl border transition-all cursor-pointer ${
+            className={`w-full text-left surface-card p-5 transition-colors cursor-pointer ${
               n.read
-                ? 'bg-white border-slate-200/80'
-                : 'bg-blue-50/40 border-blue-200 shadow-xs ring-1 ring-blue-100'
+                ? 'bg-white'
+                : 'bg-[#e8f0f8]/50 border-[#1456A0]/30'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                    n.type === 'minipauta'
-                      ? 'bg-emerald-500'
-                      : n.type === 'pedido'
-                      ? 'bg-blue-500'
-                      : n.type === 'comprovativo'
-                      ? 'bg-[#F28C28]'
-                      : 'bg-purple-500'
-                  }`}
-                />
-                <h4 className="font-bold text-xs text-[#10385F]">{n.title}</h4>
+              <div className="space-y-1 min-w-0">
+                <div className="text-[11px] font-bold text-[#F28C28]">
+                  {n.type === 'minipauta'
+                    ? 'Minipautas'
+                    : n.type === 'comprovativo'
+                    ? 'Tesouraria'
+                    : n.type === 'pedido'
+                    ? 'Secretaria Geral'
+                    : 'Aviso Institucional'}
+                </div>
+                <h4 className="font-bold text-sm text-[#10385F]">{n.title}</h4>
               </div>
-              <span className="text-[10px] text-slate-400 shrink-0 font-mono">{n.createdAt}</span>
-            </div>
-
-            <p className="text-xs text-slate-600 mt-2 pl-4 leading-relaxed">{n.message}</p>
-
-            <div className="mt-3 pl-4 flex items-center justify-between text-[11px]">
-              <span className="text-[10px] uppercase font-bold text-slate-400">
-                {n.type === 'minipauta'
-                  ? 'Minipautas'
-                  : n.type === 'comprovativo'
-                  ? 'Tesouraria'
-                  : n.type === 'pedido'
-                  ? 'Secretaria Geral'
-                  : 'Aviso Institucional'}
+              <span className="text-[11px] text-slate-400 shrink-0 font-mono tabular-nums">
+                {n.createdAt}
               </span>
-              {!n.read && (
-                <span className="text-xs font-bold text-[#1456A0]">Marcar como lida</span>
-              )}
             </div>
-          </div>
+
+            <p className="text-xs text-slate-600 mt-2 leading-relaxed">{n.message}</p>
+
+            <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span className={n.read ? 'text-slate-400 font-medium' : 'text-[#1456A0] font-bold'}>
+                {n.read ? 'Lida' : 'Por ler — clicar para marcar como lida'}
+              </span>
+            </div>
+          </button>
         ))}
       </div>
     </div>

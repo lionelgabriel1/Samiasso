@@ -51,6 +51,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
+  React.useEffect(() => {
+    if (!isMobileDrawerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileDrawerOpen]);
+
   const pendingPreEnrollmentsCount = preEnrollments.filter((p) => p.status === 'Pendente').length;
   const pendingDeclarationsCount = declarations.filter((d) => d.status === 'Pendente').length;
   const pendingCadernetasCount = cadernetas.filter((c) => c.status === 'Pendente').length;
@@ -121,7 +130,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex flex-col lg:flex-row text-[#10385F]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F4F6F9] flex flex-col lg:flex-row text-[#10385F]">
       {/* 1. DESKTOP SIDEBAR */}
       <aside
         className={`workspace-sidebar hidden lg:flex flex-col bg-[#10385F] text-white transition-all duration-300 relative border-r border-[#0b2743] shrink-0 ${
@@ -160,7 +169,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => handleNav(item.id)}
+                aria-current={isActive ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer relative ${
                   isActive
                     ? 'bg-[#1456A0] text-white shadow-sm'
@@ -260,9 +271,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 flex lg:hidden animate-in fade-in"
+          aria-label="Navegação administrativa"
+          className="fixed inset-0 z-50 bg-black/75 flex lg:hidden animate-fade-in"
+          onClick={() => setIsMobileDrawerOpen(false)}
         >
-          <div className="w-72 bg-[#10385F] text-white h-full flex flex-col p-4 shadow-2xl">
+          <div
+            className="w-72 bg-[#10385F] text-white h-full flex flex-col p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <Logo size="sm" light={true} />
               <button
@@ -279,7 +295,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => handleNav(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
                       isActive ? 'bg-[#1456A0] text-white' : 'text-slate-300 hover:bg-white/10'
                     }`}
@@ -325,11 +343,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       )}
 
       {/* 3. MAIN ADMIN CONTENT CONTAINER */}
-      <div className="flex-1 flex flex-col overflow-x-hidden min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-x-hidden">
         {/* Topbar */}
         <header className="workspace-topbar h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between shrink-0 shadow-2xs">
           <div className="flex items-center gap-3">
-            <h1 className="text-lg font-extrabold text-[#10385F] capitalize">
+            <h1 className="text-lg font-extrabold text-[#10385F] capitalize font-heading">
               {adminRoute.replace('-', ' ')}
             </h1>
             <span className="hidden md:inline text-xs text-slate-400">

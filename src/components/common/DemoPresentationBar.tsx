@@ -34,7 +34,7 @@ export const DemoPresentationBar: React.FC = () => {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-5xl bg-[#0b2743]/95 backdrop-blur-md text-white border border-white/10 shadow-lg rounded-2xl text-xs py-2 px-3 animate-in slide-in-from-bottom-2">
+    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-5xl bg-[#0b2743]/95 backdrop-blur-md text-white border border-white/10 shadow-lg rounded-2xl text-xs py-2 px-3 animate-fade-in">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Quick view switchers */}
         <div className="flex items-center gap-1.5 bg-[#10385F] p-1 rounded-xl border border-white/10">

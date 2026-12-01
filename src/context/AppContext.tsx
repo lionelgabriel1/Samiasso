@@ -202,7 +202,7 @@ interface AppContextType {
   // Minipautas Module
   minipautas: Minipauta[];
   minipautaAuditLogs: MinipautaAuditLog[];
-  togglePublishMinipauta: (minipautaId: string) => void;
+  togglePublishMinipauta: (minipautaId: string, published?: boolean) => void;
   importMinipautaEntries: (
     minipautaId: string,
     entries: MinipautaEntry[],
@@ -713,13 +713,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ==========================================
   // MÓDULO DE MINIPAUTAS
   // ==========================================
-  const togglePublishMinipauta = (minipautaId: string) => {
+  const togglePublishMinipauta = (minipautaId: string, published?: boolean) => {
     const now = formatTimestampNow();
     const author = currentUser?.name || 'Secretaria Geral';
     setMinipautas((prev) =>
       prev.map((m) => {
         if (m.id !== minipautaId) return m;
-        const nextPub = !m.published;
+        const nextPub = typeof published === 'boolean' ? published : !m.published;
         setMinipautaAuditLogs((logs) => [
           {
             id: `mp-log-${Date.now()}`,

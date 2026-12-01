@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Image as ImageIcon, Plus, Trash2, X, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
-import { GalleryPhoto } from '../../types/index.ts';
+import { ImageWithFallback } from '../../components/common/ImageWithFallback.tsx';
 
 export const AdminGaleria: React.FC = () => {
   const { gallery, addGalleryPhoto, deleteGalleryPhoto } = useApp();
@@ -11,6 +11,15 @@ export const AdminGaleria: React.FC = () => {
   const [category, setCategory] = useState<'Instalações' | 'Alunos' | 'Laboratórios' | 'Eventos'>('Instalações');
   const [url, setUrl] = useState('/images/Foto da escola feita com drone.jpg');
   const [caption, setCaption] = useState('');
+
+  useEffect(() => {
+    if (!isAdding) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsAdding(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAdding]);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,11 +60,20 @@ export const AdminGaleria: React.FC = () => {
 
       {/* Add Modal */}
       {isAdding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Adicionar fotografia"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fade-in"
+          onClick={() => setIsAdding(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 animate-fade-scale"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-base text-[#10385F]">Adicionar Fotografia</h3>
-              <button onClick={() => setIsAdding(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setIsAdding(false)} aria-label="Fechar" className="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -142,9 +160,10 @@ export const AdminGaleria: React.FC = () => {
             className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xs group relative"
           >
             <div className="h-36 overflow-hidden bg-slate-100">
-              <img
+              <ImageWithFallback
                 src={photo.url}
                 alt={photo.title}
+                sizes="(max-width: 640px) 50vw, 25vw"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
               />
             </div>

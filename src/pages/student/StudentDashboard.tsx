@@ -75,10 +75,10 @@ export const StudentDashboard: React.FC = () => {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Estado da Matrícula: {currentStudent.enrollmentStatus || 'Ativa'}</span>
-              <span className="text-emerald-300">•</span>
-              <span>Ano Letivo: {currentStudent.academicYear}</span>
+              <span className="text-emerald-300" aria-hidden="true">•</span>
+              <span className="tabular-nums">Ano Letivo: {currentStudent.academicYear}</span>
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F] tracking-tight font-heading">
@@ -131,7 +131,7 @@ export const StudentDashboard: React.FC = () => {
               <span className="text-[10px] font-bold text-[#1456A0] uppercase tracking-wider block">
                 Média Geral
               </span>
-              <div className="text-3xl font-black text-[#10385F] mt-0.5">
+              <div className="text-3xl font-black text-[#10385F] mt-0.5 tabular-nums">
                 {currentStudent.overallAverage.toFixed(1)}
               </div>
               <span className="text-[10px] text-emerald-600 font-bold">
@@ -143,7 +143,7 @@ export const StudentDashboard: React.FC = () => {
               <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider block">
                 Assiduidade
               </span>
-              <div className="text-3xl font-black text-emerald-800 mt-0.5">
+              <div className="text-3xl font-black text-emerald-800 mt-0.5 tabular-nums">
                 {currentStudent.attendanceRate}%
               </div>
               <span className="text-[10px] text-emerald-600 font-bold">Regular</span>
@@ -169,7 +169,7 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 1: Minipautas */}
           <button
             onClick={() => setStudentRoute('resultados')}
-            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1456A0] flex items-center justify-center mb-3 transition-colors">
@@ -191,7 +191,7 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 2: Declarações */}
           <button
             onClick={() => setStudentRoute('pedidos')}
-            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#F28C28] flex items-center justify-center mb-3 transition-colors">
@@ -213,7 +213,7 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 3: Cadernetas */}
           <button
             onClick={() => setStudentRoute('cadernetas')}
-            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3 transition-colors">
@@ -235,7 +235,7 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 4: Certificados */}
           <button
             onClick={() => setStudentRoute('certificados')}
-            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 transition-colors">
@@ -257,7 +257,7 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 5: Justificação de Faltas */}
           <button
             onClick={() => setStudentRoute('faltas')}
-            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3 transition-colors">
@@ -279,7 +279,7 @@ export const StudentDashboard: React.FC = () => {
           {/* Service 6: Transferências */}
           <button
             onClick={() => setStudentRoute('transferencias')}
-            data-scroll-reveal="up" className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-[#1456A0] hover:shadow-md transition-all text-left group cursor-pointer flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3 transition-colors">

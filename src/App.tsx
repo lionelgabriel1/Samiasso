@@ -64,37 +64,77 @@ const AppContent: React.FC = () => {
   const { activeSection, publicRoute, adminRoute, studentRoute } = useApp();
 
   React.useEffect(() => {
-    // Public sections, content cards and portal panels share one accessible reveal system.
-    const revealCandidates = [
-      'main section:not([data-scroll-reveal])',
-      'main .img-card-interactive:not([data-scroll-reveal])',
-      'main .gallery-card-premium:not([data-scroll-reveal])',
-      'main .workspace-content > *:not([data-scroll-reveal])',
-    ];
-    revealCandidates.forEach((selector) => {
-      document.querySelectorAll<HTMLElement>(selector).forEach((element) => {
-        element.setAttribute('data-scroll-reveal', 'up');
-      });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    document.querySelectorAll<HTMLElement>('.workspace-content').forEach((container) => {
+      container.scrollTop = 0;
     });
+  }, [activeSection, publicRoute, adminRoute, studentRoute]);
 
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-scroll-reveal]:not(.is-visible)'));
+  React.useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || !('IntersectionObserver' in window)) {
-      nodes.forEach((node) => node.classList.add('is-visible'));
-      return;
+    const supportsIO = 'IntersectionObserver' in window;
+
+    let observer: IntersectionObserver | null = null;
+    if (!reduceMotion && supportsIO) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer?.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.05, rootMargin: '0px 0px -4% 0px' },
+      );
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
+    const scanAndObserve = () => {
+      const revealCandidates = [
+        'main section:not([data-scroll-reveal])',
+        'main .img-card-interactive:not([data-scroll-reveal])',
+        'main .workspace-content > *:not([data-scroll-reveal])',
+      ];
+      revealCandidates.forEach((selector) => {
+        document.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+          element.setAttribute('data-scroll-reveal', 'up');
+        });
+      });
+
+      const nodes = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-scroll-reveal]:not(.is-visible)'),
+      );
+      const viewportLimit = window.innerHeight * 0.98;
+
+      nodes.forEach((node) => {
+        if (reduceMotion || !observer) {
+          node.classList.add('is-visible');
+          return;
+        }
+        const rect = node.getBoundingClientRect();
+        if (rect.top < viewportLimit && rect.bottom > 0) {
+          node.classList.add('is-visible');
+        } else {
+          observer.observe(node);
         }
       });
-    }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+    };
 
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    scanAndObserve();
+
+    const mainEl = document.querySelector('main');
+    let mutationObserver: MutationObserver | null = null;
+    if (mainEl && 'MutationObserver' in window) {
+      mutationObserver = new MutationObserver(() => {
+        scanAndObserve();
+      });
+      mutationObserver.observe(mainEl, { childList: true, subtree: true });
+    }
+
+    return () => {
+      observer?.disconnect();
+      mutationObserver?.disconnect();
+    };
   }, [activeSection, publicRoute, adminRoute, studentRoute]);
 
   if (activeSection === 'admin') {
@@ -151,8 +191,11 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6F9] text-[#10385F]">
+      <a href="#main-content" className="skip-link">
+        Ir para o conteúdo principal
+      </a>
       <Header />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <div key={publicRoute} className="route-transition-enter">
           {publicRoute === 'home' && <HomePage />}
           {publicRoute === 'sobre' && <SobrePage />}

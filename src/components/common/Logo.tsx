@@ -2,6 +2,7 @@ import React from 'react';
 
 interface LogoProps {
   className?: string;
+  subtitleClassName?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showText?: boolean;
   light?: boolean;
@@ -9,6 +10,7 @@ interface LogoProps {
 
 export const Logo: React.FC<LogoProps> = ({
   className = '',
+  subtitleClassName = '',
   size = 'md',
   showText = true,
   light = false,
@@ -45,7 +47,7 @@ export const Logo: React.FC<LogoProps> = ({
                 : size === 'lg'
                 ? 'text-xs'
                 : 'text-[11px]'
-            } ${light ? 'text-slate-300' : 'text-slate-500'}`}
+            } ${light ? 'text-slate-300' : 'text-slate-500'} ${subtitleClassName}`}
           >
             Instituto Técnico Privado de Saúde Samiasso
           </span>

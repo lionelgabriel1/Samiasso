@@ -1,14 +1,14 @@
 import React from 'react';
 import { Shield, MapPin, Award, ArrowRight, Sparkles, Building, Compass, Eye, HeartHandshake } from 'lucide-react';
-import { useApp } from '../../context/AppContext.tsx';
+import { useApp, PublicRoute } from '../../context/AppContext.tsx';
 import { INSTITUTION_INFO } from '../../data/initialData.ts';
+import { ImageWithFallback } from '../../components/common/ImageWithFallback.tsx';
 
 export const SobrePage: React.FC = () => {
   const { setPublicRoute, setLightboxPhoto } = useApp();
 
-  const navigate = (route: any) => {
+  const navigate = (route: PublicRoute) => {
     setPublicRoute(route);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -16,9 +16,11 @@ export const SobrePage: React.FC = () => {
       {/* Page Hero Header */}
       <div className="institutional-page-hero relative bg-[#10385F] text-white py-16 sm:py-20 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img
+          <ImageWithFallback
             src="/images/Mulher numa sala cheia de microscópios .jpg"
             alt="Profissionais de saúde Samiasso"
+            eager={true}
+            sizes="100vw"
             className="w-full h-full object-cover opacity-20"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#10385F] via-[#10385F]/90 to-[#10385F]/75" />
@@ -27,16 +29,17 @@ export const SobrePage: React.FC = () => {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-xs text-slate-300 mb-3">
             <button
+              type="button"
               onClick={() => navigate('home')}
               className="hover:text-white transition-colors cursor-pointer"
             >
               Início
             </button>
-            <span>&gt;</span>
+            <span aria-hidden="true">&gt;</span>
             <span className="text-[#F28C28] font-semibold">Sobre</span>
           </div>
 
-          <h1 data-scroll-reveal="left" className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-3">
+          <h1 data-scroll-reveal="left" className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-3 font-heading">
             Sobre o ITPSS
           </h1>
           <p data-scroll-reveal className="text-base text-slate-200 max-w-xl">
@@ -55,7 +58,7 @@ export const SobrePage: React.FC = () => {
                 <span>Identidade Institucional</span>
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F]">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F] font-heading">
                 Quem somos
               </h2>
 
@@ -77,7 +80,7 @@ export const SobrePage: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase text-slate-400 block">
                       Licença
                     </span>
-                    <span className="text-sm font-extrabold text-[#10385F]">
+                    <span className="text-sm font-extrabold text-[#10385F] tabular-nums">
                       {INSTITUTION_INFO.license}
                     </span>
                   </div>
@@ -115,7 +118,8 @@ export const SobrePage: React.FC = () => {
 
             {/* Aerial Campus Image */}
             <div className="lg:col-span-5">
-              <div
+              <button
+                type="button"
                 onClick={() =>
                   setLightboxPhoto({
                     id: 'sobre-drone',
@@ -126,12 +130,13 @@ export const SobrePage: React.FC = () => {
                     date: '2026',
                   })
                 }
-                className="relative rounded-2xl overflow-hidden shadow-lg border border-slate-200 img-card-interactive img-zoom-container group cursor-pointer"
+                aria-label="Ampliar fotografia do campus escolar no Bairro Social"
+                className="relative w-full text-left rounded-2xl overflow-hidden shadow-lg border border-slate-200 img-card-interactive img-zoom-container group cursor-pointer"
               >
-                <img
+                <ImageWithFallback
                   src="/images/Foto da escola num andar de cima.jpg"
                   alt="Campus escolar ITPSS no Luena"
-                  loading="lazy"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
                   className="w-full h-80 object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-4 transition-opacity duration-300">
@@ -139,7 +144,7 @@ export const SobrePage: React.FC = () => {
                     Campus escolar no Bairro Social, atrás do antigo Baúca
                   </span>
                 </div>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -163,8 +168,9 @@ export const SobrePage: React.FC = () => {
 
               <div>
                 <button
+                  type="button"
                   onClick={() => navigate('cursos')}
-                  className="px-6 py-3 bg-[#10385F] hover:bg-[#1456A0] text-white text-xs font-bold rounded-xl shadow btn-tactile cursor-pointer inline-flex items-center gap-2"
+                  className="group px-6 py-3 bg-[#10385F] hover:bg-[#1456A0] text-white text-xs font-bold rounded-xl shadow btn-tactile cursor-pointer inline-flex items-center gap-2"
                 >
                   <span>Conheça os cursos</span>
                   <ArrowRight className="w-4 h-4 text-[#F28C28] transition-transform group-hover:translate-x-1" />
@@ -174,7 +180,8 @@ export const SobrePage: React.FC = () => {
 
             {/* Grid of 3 Campus Photos */}
             <div className="lg:col-span-7 grid grid-cols-2 gap-4">
-              <div
+              <button
+                type="button"
                 onClick={() =>
                   setLightboxPhoto({
                     id: 'dt-1',
@@ -185,17 +192,19 @@ export const SobrePage: React.FC = () => {
                     date: '2026',
                   })
                 }
-                className="rounded-2xl overflow-hidden shadow-xs img-card-interactive img-zoom-container group cursor-pointer border border-slate-100"
+                aria-label="Ampliar fotografia Pátio e Fachada Principal"
+                className="rounded-2xl overflow-hidden shadow-xs img-card-interactive img-zoom-container group cursor-pointer border border-slate-100 block w-full text-left"
               >
-                <img
+                <ImageWithFallback
                   src="/images/Foto da escola da vista de baixo pra cima.jpg"
                   alt="Instalações ITPSS"
-                  loading="lazy"
+                  sizes="(max-width: 1024px) 50vw, 25vw"
                   className="w-full h-44 object-cover"
                 />
-              </div>
+              </button>
 
-              <div
+              <button
+                type="button"
                 onClick={() =>
                   setLightboxPhoto({
                     id: 'dt-2',
@@ -206,17 +215,19 @@ export const SobrePage: React.FC = () => {
                     date: '2026',
                   })
                 }
-                className="rounded-2xl overflow-hidden shadow-xs img-card-interactive img-zoom-container group cursor-pointer border border-slate-100"
+                aria-label="Ampliar fotografia Laboratórios de Saúde"
+                className="rounded-2xl overflow-hidden shadow-xs img-card-interactive img-zoom-container group cursor-pointer border border-slate-100 block w-full text-left"
               >
-                <img
+                <ImageWithFallback
                   src="/images/Duas estudantes no laboratório.jpg"
                   alt="Laboratórios ITPSS"
-                  loading="lazy"
+                  sizes="(max-width: 1024px) 50vw, 25vw"
                   className="w-full h-44 object-cover"
                 />
-              </div>
+              </button>
 
-              <div
+              <button
+                type="button"
                 onClick={() =>
                   setLightboxPhoto({
                     id: 'dt-3',
@@ -227,20 +238,21 @@ export const SobrePage: React.FC = () => {
                     date: '2026',
                   })
                 }
-                className="col-span-2 rounded-2xl overflow-hidden shadow-xs img-card-interactive img-zoom-container group cursor-pointer border border-slate-100"
+                aria-label="Ampliar fotografia Bloco de Salas e Convivência"
+                className="col-span-2 rounded-2xl overflow-hidden shadow-xs img-card-interactive img-zoom-container group cursor-pointer border border-slate-100 block w-full text-left"
               >
-                <img
+                <ImageWithFallback
                   src="/images/Foto do bloco de baixo da escola.jpg"
                   alt="Estrutura e bloco ITPSS"
-                  loading="lazy"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                   className="w-full h-48 object-cover"
                 />
-              </div>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Institutional Pillars - Explicitly 'Em construção' matching mockup & instructions */}
+        {/* Institutional Pillars */}
         <div data-scroll-reveal className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white p-8 rounded-2xl border border-slate-200/80 text-center shadow-xs">
             <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1456A0] mx-auto flex items-center justify-center mb-4">
@@ -270,16 +282,18 @@ export const SobrePage: React.FC = () => {
         {/* Bottom Banner */}
         <div data-scroll-reveal="scale" className="bg-[#10385F] text-white p-8 sm:p-12 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md">
           <div>
-            <h3 className="text-2xl font-extrabold mb-2">Juntos construímos um futuro na saúde</h3>
+            <h3 className="text-2xl font-extrabold mb-2 font-heading">Juntos construímos um futuro na saúde</h3>
             <p className="text-slate-300 text-sm max-w-lg">
               Conheça os nossos cursos para a 10.ª e 11.ª classes e inscreva-se hoje mesmo.
             </p>
           </div>
           <button
+            type="button"
             onClick={() => navigate('cursos')}
-            className="px-6 py-3.5 bg-[#F28C28] hover:bg-[#e07b16] text-white text-xs font-bold rounded-xl transition-all shadow cursor-pointer shrink-0"
+            className="px-6 py-3.5 bg-[#F28C28] hover:bg-[#e07b16] text-white text-xs font-bold rounded-xl transition-all shadow btn-tactile cursor-pointer shrink-0 inline-flex items-center gap-2"
           >
-            Ver cursos →
+            <span>Ver cursos</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>

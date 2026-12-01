@@ -106,7 +106,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Top Welcome & Summary */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-[#10385F]">Dashboard</h2>
+          <h2 className="text-2xl font-black text-[#10385F] font-heading">Dashboard</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Bem-vindo ao painel administrativo e pedagógico do ITPSS
           </p>
@@ -154,52 +154,52 @@ export const AdminDashboard: React.FC = () => {
       {/* 5 KPI Metric Cards matching mockup */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {/* Total de Alunos */}
-        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Total de alunos</span>
             <div className="p-1.5 rounded-lg bg-blue-50 text-[#1456A0]">
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-[#10385F]">{totalStudents}</div>
+          <div className="text-2xl font-black text-[#10385F] tabular-nums">{totalStudents}</div>
           <span className="text-[10px] text-emerald-600 font-bold mt-1 block">
             +8% este trimestre
           </span>
         </div>
 
         {/* Docentes */}
-        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Docentes</span>
             <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
               <GraduationCap className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-[#10385F]">{totalTeachers}</div>
+          <div className="text-2xl font-black text-[#10385F] tabular-nums">{totalTeachers}</div>
           <span className="text-[10px] text-slate-400 mt-1 block">Corpo clínico ativo</span>
         </div>
 
         {/* Turmas */}
-        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Turmas</span>
             <div className="p-1.5 rounded-lg bg-teal-50 text-teal-600">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-[#10385F]">{totalClasses}</div>
+          <div className="text-2xl font-black text-[#10385F] tabular-nums">{totalClasses}</div>
           <span className="text-[10px] text-slate-400 mt-1 block">10ª e 11ª classes</span>
         </div>
 
         {/* Cursos */}
-        <div data-scroll-reveal="up" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500">Cursos</span>
             <div className="p-1.5 rounded-lg bg-amber-50 text-[#F28C28]">
               <BookOpen className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-[#10385F]">{totalCourses}</div>
+          <div className="text-2xl font-black text-[#10385F] tabular-nums">{totalCourses}</div>
           <span className="text-[10px] text-[#1456A0] font-bold mt-1 block">
             Especializações saúde
           </span>
@@ -214,12 +214,12 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="text-2xl font-black text-[#10385F]">{totalPreEnrollments}</div>
+            <div className="text-2xl font-black text-[#10385F] tabular-nums">{totalPreEnrollments}</div>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">
               Novas
             </span>
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">
+          <span className="text-[10px] text-slate-400 mt-1 block tabular-nums">
             {preEnrollments.filter((p) => p.status === 'Pendente').length} pendentes de contacto
           </span>
         </div>

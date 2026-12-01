@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, ShieldCheck, HelpCircle, FileText, CreditCard, Shirt } from 'lucide-react';
+import { ArrowRight, CheckCircle2, HelpCircle, FileText, CreditCard, Shirt } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
 import { formatKwanza } from '../../utils/academic.ts';
+import { ImageWithFallback } from '../../components/common/ImageWithFallback.tsx';
 
 export const CursosPage: React.FC = () => {
   const { courses, paymentItems, setPublicRoute, setSelectedCourseForEnrollment } = useApp();
@@ -11,9 +12,11 @@ export const CursosPage: React.FC = () => {
       {/* Header Banner */}
       <div className="institutional-page-hero relative bg-[#10385F] text-white py-16 sm:py-20 overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img
+          <ImageWithFallback
             src="/images/Laboratório com camas com manequins.jpg"
             alt="Cursos técnicos de saúde"
+            eager={true}
+            sizes="100vw"
             className="w-full h-full object-cover opacity-25"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#10385F] via-[#10385F]/90 to-[#10385F]/75" />
@@ -22,16 +25,17 @@ export const CursosPage: React.FC = () => {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-xs text-slate-300 mb-3">
             <button
+              type="button"
               onClick={() => setPublicRoute('home')}
               className="hover:text-white transition-colors cursor-pointer"
             >
               Início
             </button>
-            <span>&gt;</span>
+            <span aria-hidden="true">&gt;</span>
             <span className="text-[#F28C28] font-semibold">Cursos</span>
           </div>
 
-          <h1 data-scroll-reveal="left" className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-3">
+          <h1 data-scroll-reveal="left" className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-3 font-heading">
             Cursos
           </h1>
           <p className="text-base text-slate-200 max-w-xl">
@@ -44,7 +48,7 @@ export const CursosPage: React.FC = () => {
         {/* 3 Main Course Cards */}
         <div>
           <div data-scroll-reveal="left" className="max-w-2xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F] tracking-tight font-heading">
               Oferta Formativa Oficial
             </h2>
             <p className="text-slate-600 text-sm mt-1">
@@ -60,10 +64,10 @@ export const CursosPage: React.FC = () => {
                 className="bg-white rounded-3xl overflow-hidden shadow-xs img-card-interactive border border-slate-200/80 flex flex-col group"
               >
                 <div className="relative h-56 bg-slate-100 img-zoom-container">
-                  <img
+                  <ImageWithFallback
                     src={course.image}
                     alt={course.name}
-                    loading="lazy"
+                    sizes="(max-width: 1024px) 100vw, 33vw"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-4 left-4 bg-[#1456A0] text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-sm">
@@ -104,22 +108,22 @@ export const CursosPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-6 border-t border-slate-100 flex items-center justify-between">
+                  <div className="pt-6 border-t border-slate-100 flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">
                         Mensalidade Oficial
                       </span>
-                      <span className="text-2xl font-black text-[#1456A0]">
+                      <span className="text-2xl font-black text-[#1456A0] tabular-nums">
                         {formatKwanza(course.monthlyFee)}
                         <span className="text-xs font-normal text-slate-500">/mês</span>
                       </span>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setSelectedCourseForEnrollment(course.id);
                         setPublicRoute('matriculas');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                       className="px-5 py-2.5 bg-[#F28C28] hover:bg-[#e07b16] text-white text-xs font-bold rounded-xl shadow btn-tactile cursor-pointer flex items-center gap-1.5"
                     >
@@ -133,13 +137,13 @@ export const CursosPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Outros Pagamentos Section matching mockup */}
+        {/* Outros Pagamentos Section */}
         <div data-scroll-reveal className="bg-white rounded-3xl p-8 sm:p-12 shadow-xs border border-slate-200/80">
           <div className="max-w-2xl mb-8">
             <span className="text-xs font-bold uppercase tracking-wider text-[#1456A0] block mb-1">
               Transparência de Custos
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#10385F] font-heading">
               Outros pagamentos
             </h2>
             <p className="text-slate-600 text-sm mt-1">
@@ -161,7 +165,7 @@ export const CursosPage: React.FC = () => {
 
                 <div>
                   <h3 className="font-bold text-sm text-[#10385F]">{item.name}</h3>
-                  <div className="text-lg font-black text-[#1456A0] mt-0.5">
+                  <div className="text-lg font-black text-[#1456A0] mt-0.5 tabular-nums">
                     {formatKwanza(item.price)}
                   </div>
                   <span className="text-[11px] text-slate-500">{item.frequency}</span>
@@ -178,7 +182,7 @@ export const CursosPage: React.FC = () => {
               <HelpCircle className="w-4 h-4" />
               <span>Apoio ao Estudante e Encarregados</span>
             </div>
-            <h3 className="text-2xl font-extrabold">
+            <h3 className="text-2xl font-extrabold font-heading">
               Tire as suas dúvidas sobre os cursos e mensalidades
             </h3>
             <p className="text-slate-300 text-sm max-w-xl">
@@ -187,8 +191,9 @@ export const CursosPage: React.FC = () => {
           </div>
 
           <button
+            type="button"
             onClick={() => setPublicRoute('contactos')}
-            className="px-6 py-3.5 bg-[#F28C28] hover:bg-[#e07b16] text-white text-xs font-bold rounded-xl shadow transition-all cursor-pointer shrink-0 flex items-center gap-2"
+            className="px-6 py-3.5 bg-[#F28C28] hover:bg-[#e07b16] text-white text-xs font-bold rounded-xl shadow btn-tactile transition-all cursor-pointer shrink-0 flex items-center gap-2"
           >
             <span>Entrar em contacto</span>
             <ArrowRight className="w-4 h-4" />

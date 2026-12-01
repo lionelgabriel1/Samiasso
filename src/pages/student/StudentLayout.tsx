@@ -42,6 +42,15 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
+  React.useEffect(() => {
+    if (!isMobileDrawerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileDrawerOpen]);
+
   const unreadCount = notifications.filter(
     (n) => (n.recipientId === currentStudent?.id || n.recipientId === 'all') && !n.read
   ).length;
@@ -85,7 +94,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex flex-col lg:flex-row text-[#10385F]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F4F6F9] flex flex-col lg:flex-row text-[#10385F]">
       {/* 1. DESKTOP SIDEBAR */}
       <aside
         className={`workspace-sidebar hidden lg:flex flex-col bg-[#10385F] text-white transition-all duration-300 relative border-r border-[#0b2743] shrink-0 ${
@@ -155,7 +164,9 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => handleNav(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       isActive
                         ? 'bg-[#1456A0] text-white shadow-sm font-bold'
@@ -261,9 +272,14 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 flex lg:hidden animate-in fade-in"
+          aria-label="Navegação do portal do estudante"
+          className="fixed inset-0 z-50 bg-black/75 flex lg:hidden animate-fade-in"
+          onClick={() => setIsMobileDrawerOpen(false)}
         >
-          <div className="w-72 bg-[#10385F] text-white h-full flex flex-col p-4 shadow-2xl">
+          <div
+            className="w-72 bg-[#10385F] text-white h-full flex flex-col p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <Logo size="sm" light={true} />
               <button
@@ -295,7 +311,9 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
                     return (
                       <button
                         key={item.id}
+                        type="button"
                         onClick={() => handleNav(item.id)}
+                        aria-current={isActive ? 'page' : undefined}
                         className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
                           isActive ? 'bg-[#1456A0] text-white' : 'text-slate-300 hover:bg-white/10'
                         }`}
@@ -343,11 +361,10 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
       )}
 
       {/* 3. MAIN STUDENT CONTENT CONTAINER */}
-      <div className="flex-1 flex flex-col overflow-x-hidden min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-x-hidden">
         {/* Top Header */}
         <header className="workspace-topbar h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between shrink-0 shadow-2xs">
           <div className="flex items-center gap-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-xs font-extrabold text-[#10385F] uppercase tracking-wider font-heading">
               Portal do Estudante • ITPSS
             </span>

@@ -68,6 +68,8 @@ export interface PautaValidationReport {
   errorRows: number;
   excludedRows: number;
   missingStudents: string[];
+  wrongClassStudents: string[];
+  missingClassStudents: string[];
   duplicateMatriculas: string[];
   invalidGradesCount: number;
   missingDisciplines: string[];
@@ -95,26 +97,40 @@ export interface ManualRowEdit {
   grades?: Record<string, string>;
 }
 
+export const MAX_EXCEL_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+export const MAX_EXCEL_ROWS = 2000;
+export const MAX_EXCEL_COLS = 60;
+
 const MATRICULA_ALIASES = [
   'matricula',
   'n matricula',
   'no matricula',
+  'nr matricula',
   'num matricula',
   'numero matricula',
   'numero de matricula',
   'n de matricula',
   'studentnumber',
   'student number',
+  'numero estudante',
+  'numero de estudante',
+  'num estudante',
   'codigo aluno',
   'cod aluno',
   'cod estudante',
   'id aluno',
+  'id estudante',
+  'processo',
+  'n processo',
+  'numero processo',
   'numero',
 ];
 
 const NOME_ALIASES = [
   'nome do estudante',
+  'nome estudante',
   'nome do aluno',
+  'nome aluno',
   'nome completo',
   'estudante',
   'aluno',
@@ -123,7 +139,7 @@ const NOME_ALIASES = [
   'student name',
 ];
 
-const ORDER_ALIASES = ['n', 'no', 'num', 'nº', 'n o', 'ordem', 'ord', '#'];
+const ORDER_ALIASES = ['n', 'no', 'num', 'nr', 'nº', 'n o', 'ordem', 'ord', '#'];
 
 const SUMMARY_IGNORE_ALIASES = [
   'media',
@@ -257,38 +273,66 @@ export function summarizePautaRows(
   };
 }
 
-function isLikelyExcelSignature(bytes: Uint8Array): boolean {
-  if (bytes.length < 4) return false;
-  // ZIP (.xlsx) signature: PK\x03\x04 or PK\x05\x06
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return true;
-  // OLE2 Compound Document (.xls BIFF8): D0 CF 11 E0
+function containsAsciiSequence(bytes: Uint8Array, sequence: string): boolean {
+  const target = new TextEncoder().encode(sequence);
+  if (bytes.length < target.length) return false;
+  outer: for (let i = 0; i <= bytes.length - target.length; i++) {
+    for (let j = 0; j < target.length; j++) {
+      if (bytes[i + j] !== target[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+
+type DetectedBinaryFormat = 'xlsx-zip' | 'xls-ole2' | 'xls-biff5' | 'xls-xml2003' | 'html' | 'zip-other' | 'unknown';
+
+function detectExcelBinaryFormat(bytes: Uint8Array): DetectedBinaryFormat {
+  if (bytes.length < 4) return 'unknown';
+
+  // ZIP container (.xlsx, .docx, plain .zip)
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    if (containsAsciiSequence(bytes, 'xl/')) {
+      return 'xlsx-zip';
+    }
+    return 'zip-other';
+  }
+
+  // OLE2 Compound Document (.xls BIFF8)
   if (
     bytes[0] === 0xd0 &&
     bytes[1] === 0xcf &&
     bytes[2] === 0x11 &&
     bytes[3] === 0xe0
   ) {
-    return true;
+    return 'xls-ole2';
   }
+
   // BIFF5 / older Excel BOF
-  if (bytes[0] === 0x09 && (bytes[1] === 0x08 || bytes[1] === 0x04)) return true;
-  // XML Spreadsheet 2003 or HTML Excel
+  if (bytes[0] === 0x09 && (bytes[1] === 0x08 || bytes[1] === 0x04)) {
+    return 'xls-biff5';
+  }
+
   const headText = new TextDecoder('utf-8', { fatal: false })
-    .decode(bytes.slice(0, 128))
+    .decode(bytes.slice(0, 512))
     .trimStart()
     .toLowerCase();
-  if (
-    headText.startsWith('<?xml') ||
-    headText.startsWith('<workbook') ||
-    headText.startsWith('<html') ||
-    headText.startsWith('<!doctype html')
-  ) {
-    return true;
+
+  if (headText.startsWith('<html') || headText.startsWith('<!doctype html')) {
+    return 'html';
   }
-  return false;
+
+  if (
+    (headText.startsWith('<?xml') || headText.startsWith('<workbook')) &&
+    (headText.includes('schemas-microsoft-com:office:spreadsheet') || headText.includes('<worksheet'))
+  ) {
+    return 'xls-xml2003';
+  }
+
+  return 'unknown';
 }
 
-export function inspectExcelWorkbook(buffer: ArrayBuffer): WorkbookInspectResult {
+export function inspectExcelWorkbook(buffer: ArrayBuffer, fileName?: string): WorkbookInspectResult {
   if (!buffer || buffer.byteLength === 0) {
     return {
       ok: false,
@@ -298,8 +342,64 @@ export function inspectExcelWorkbook(buffer: ArrayBuffer): WorkbookInspectResult
     };
   }
 
+  if (buffer.byteLength > MAX_EXCEL_FILE_SIZE_BYTES) {
+    return {
+      ok: false,
+      error:
+        'O ficheiro excede o limite máximo de 5 MB permitido para importação segura. Reduza ou divida a folha Excel.',
+      sheetNames: [],
+      sheets: {},
+    };
+  }
+
+  const ext = fileName ? fileName.split('.').pop()?.toLowerCase() : undefined;
+  if (fileName && ext !== 'xlsx' && ext !== 'xls') {
+    return {
+      ok: false,
+      error: `Extensão ".${ext || 'desconhecida'}" não suportada. Selecione um ficheiro .xlsx ou .xls.`,
+      sheetNames: [],
+      sheets: {},
+    };
+  }
+
   const bytes = new Uint8Array(buffer);
-  if (!isLikelyExcelSignature(bytes)) {
+  const detectedFormat = detectExcelBinaryFormat(bytes);
+
+  if (ext === 'xlsx' && detectedFormat !== 'xlsx-zip') {
+    let error =
+      'O conteúdo real do ficheiro não corresponde a um livro Excel .xlsx válido (OpenXML).';
+    if (detectedFormat === 'xls-ole2' || detectedFormat === 'xls-biff5' || detectedFormat === 'xls-xml2003') {
+      error =
+        'Incompatibilidade de extensão: o conteúdo binário é do formato .xls antigo, mas o ficheiro tem extensão .xlsx. Guarde em .xlsx ou renomeie para .xls.';
+    } else if (detectedFormat === 'zip-other') {
+      error =
+        'O ficheiro .xlsx é um arquivo comprimido que não contém estrutura de folha de cálculo Excel (pasta xl/ ausente).';
+    } else if (detectedFormat === 'html') {
+      error =
+        'Ficheiro HTML renomeado para .xlsx não é aceite. Exporte uma folha Excel .xlsx autêntica.';
+    }
+    return { ok: false, error, sheetNames: [], sheets: {} };
+  }
+
+  if (
+    ext === 'xls' &&
+    detectedFormat !== 'xls-ole2' &&
+    detectedFormat !== 'xls-biff5' &&
+    detectedFormat !== 'xls-xml2003'
+  ) {
+    let error =
+      'O conteúdo real do ficheiro não corresponde a um livro Excel .xls válido.';
+    if (detectedFormat === 'xlsx-zip') {
+      error =
+        'Incompatibilidade de extensão: o conteúdo binário é do formato moderno .xlsx, mas o ficheiro tem extensão .xls. Utilize a extensão .xlsx.';
+    } else if (detectedFormat === 'html') {
+      error =
+        'Ficheiro HTML disfarçado com extensão .xls não é aceite. Utilize um ficheiro Excel .xls ou .xlsx real.';
+    }
+    return { ok: false, error, sheetNames: [], sheets: {} };
+  }
+
+  if (!ext && (detectedFormat === 'unknown' || detectedFormat === 'html' || detectedFormat === 'zip-other')) {
     return {
       ok: false,
       error:
@@ -310,7 +410,7 @@ export function inspectExcelWorkbook(buffer: ArrayBuffer): WorkbookInspectResult
   }
 
   try {
-    const workbook = XLSX.read(bytes, { type: 'array' });
+    const workbook = XLSX.read(bytes, { type: 'array', cellFormula: false, cellHTML: false });
     if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
       return {
         ok: false,
@@ -331,6 +431,26 @@ export function inspectExcelWorkbook(buffer: ArrayBuffer): WorkbookInspectResult
         defval: '',
         blankrows: false,
       });
+
+      if (aoa.length > MAX_EXCEL_ROWS) {
+        return {
+          ok: false,
+          error: `A folha "${name}" contém ${aoa.length} linhas, acima do limite seguro de ${MAX_EXCEL_ROWS} linhas por importação.`,
+          sheetNames: [],
+          sheets: {},
+        };
+      }
+
+      const maxCols = aoa.reduce((max, row) => Math.max(max, row?.length || 0), 0);
+      if (maxCols > MAX_EXCEL_COLS) {
+        return {
+          ok: false,
+          error: `A folha "${name}" contém ${maxCols} colunas, acima do limite seguro de ${MAX_EXCEL_COLS} colunas.`,
+          sheetNames: [],
+          sheets: {},
+        };
+      }
+
       sheets[name] = aoa;
       if (aoa.some((row) => row.some((cell) => String(cell ?? '').trim() !== ''))) {
         hasAnyNonEmptyRow = true;
@@ -372,14 +492,16 @@ function matchesAlias(normalizedHeader: string, aliases: string[]): boolean {
   );
 }
 
-function matchDiscipline(normalizedHeader: string, disciplines: string[]): string | null {
+function matchDisciplineExact(normalizedHeader: string, disciplines: string[]): string | null {
   if (!normalizedHeader) return null;
-  // Exact normalized match first
   for (const disc of disciplines) {
     if (normalizeText(disc) === normalizedHeader) return disc;
   }
-  // Substring/partial match only when header is meaningful length
-  if (normalizedHeader.length < 4) return null;
+  return null;
+}
+
+function matchDisciplinePartial(normalizedHeader: string, disciplines: string[]): string | null {
+  if (!normalizedHeader || normalizedHeader.length < 4) return null;
   for (const disc of disciplines) {
     const normDisc = normalizeText(disc);
     if (
@@ -392,8 +514,16 @@ function matchDiscipline(normalizedHeader: string, disciplines: string[]): strin
   return null;
 }
 
-export function autoDetectSheetStructure(
+function matchDiscipline(normalizedHeader: string, disciplines: string[]): string | null {
+  return (
+    matchDisciplineExact(normalizedHeader, disciplines) ??
+    matchDisciplinePartial(normalizedHeader, disciplines)
+  );
+}
+
+export function buildColumnMappingFromHeaderRow(
   sheetRows: unknown[][],
+  headerRowIndex: number,
   expectedDisciplines: string[]
 ): ColumnMapping {
   if (!sheetRows || sheetRows.length === 0) {
@@ -406,6 +536,91 @@ export function autoDetectSheetStructure(
       disciplineColMap: Object.fromEntries(expectedDisciplines.map((d) => [d, null])),
       unmappedExtraCols: [],
     };
+  }
+
+  const safeIdx = Math.max(0, Math.min(sheetRows.length - 1, headerRowIndex));
+  const headerRow = sheetRows[safeIdx] || [];
+  const rawHeaders = headerRow.map((cell, idx) => {
+    const val = String(cell ?? '').trim();
+    return val || `Coluna ${idx + 1}`;
+  });
+
+  let orderColIndex: number | null = null;
+  let matriculaColIndex: number | null = null;
+  let nomeColIndex: number | null = null;
+  const disciplineColMap: Record<string, number | null> = Object.fromEntries(
+    expectedDisciplines.map((d) => [d, null])
+  );
+  const candidateCols: { colIndex: number; headerName: string; norm: string }[] = [];
+
+  rawHeaders.forEach((header, idx) => {
+    const norm = normalizeText(header);
+    if (!norm || header.startsWith('Coluna ')) return;
+
+    if (orderColIndex === null && ORDER_ALIASES.includes(norm)) {
+      orderColIndex = idx;
+      return;
+    }
+    if (matriculaColIndex === null && matchesAlias(norm, MATRICULA_ALIASES)) {
+      matriculaColIndex = idx;
+      return;
+    }
+    if (nomeColIndex === null && matchesAlias(norm, NOME_ALIASES)) {
+      nomeColIndex = idx;
+      return;
+    }
+    if (matchesAlias(norm, SUMMARY_IGNORE_ALIASES)) {
+      return;
+    }
+
+    candidateCols.push({ colIndex: idx, headerName: header, norm });
+  });
+
+  const assignedIndices = new Set<number>();
+
+  // Pass 1: exact normalized discipline names take priority over partial matches
+  for (const col of candidateCols) {
+    const unassignedDiscs = expectedDisciplines.filter((d) => disciplineColMap[d] === null);
+    const exactMatch = matchDisciplineExact(col.norm, unassignedDiscs);
+    if (exactMatch) {
+      disciplineColMap[exactMatch] = col.colIndex;
+      assignedIndices.add(col.colIndex);
+    }
+  }
+
+  // Pass 2: partial/alternative discipline names only bind remaining unassigned disciplines
+  for (const col of candidateCols) {
+    if (assignedIndices.has(col.colIndex)) continue;
+    const unassignedDiscs = expectedDisciplines.filter((d) => disciplineColMap[d] === null);
+    const partialMatch = matchDisciplinePartial(col.norm, unassignedDiscs);
+    if (partialMatch) {
+      disciplineColMap[partialMatch] = col.colIndex;
+      assignedIndices.add(col.colIndex);
+    }
+  }
+
+  // Remaining columns do not belong to curriculum or standard metadata
+  const unmappedExtraCols = candidateCols
+    .filter((c) => !assignedIndices.has(c.colIndex))
+    .map((c) => ({ colIndex: c.colIndex, headerName: c.headerName }));
+
+  return {
+    headerRowIndex: safeIdx,
+    rawHeaders,
+    orderColIndex,
+    matriculaColIndex,
+    nomeColIndex,
+    disciplineColMap,
+    unmappedExtraCols,
+  };
+}
+
+export function autoDetectSheetStructure(
+  sheetRows: unknown[][],
+  expectedDisciplines: string[]
+): ColumnMapping {
+  if (!sheetRows || sheetRows.length === 0) {
+    return buildColumnMappingFromHeaderRow([], 0, expectedDisciplines);
   }
 
   let bestRowIdx = 0;
@@ -438,61 +653,37 @@ export function autoDetectSheetStructure(
     }
   }
 
-  const headerRow = sheetRows[bestRowIdx] || [];
-  const rawHeaders = headerRow.map((cell, idx) => {
-    const val = String(cell ?? '').trim();
-    return val || `Coluna ${idx + 1}`;
-  });
+  return buildColumnMappingFromHeaderRow(sheetRows, bestRowIdx, expectedDisciplines);
+}
 
-  let orderColIndex: number | null = null;
-  let matriculaColIndex: number | null = null;
-  let nomeColIndex: number | null = null;
-  const disciplineColMap: Record<string, number | null> = Object.fromEntries(
-    expectedDisciplines.map((d) => [d, null])
-  );
-  const unmappedExtraCols: { colIndex: number; headerName: string }[] = [];
+export interface SheetHeaderMetadata {
+  courseName?: string;
+  classLevel?: string;
+  classId?: string;
+  academicYear?: string;
+  period?: string;
+}
 
-  rawHeaders.forEach((header, idx) => {
-    const norm = normalizeText(header);
-    if (!norm || header.startsWith('Coluna ')) return;
-
-    if (orderColIndex === null && ORDER_ALIASES.includes(norm)) {
-      orderColIndex = idx;
-      return;
+export function extractSheetMetadata(
+  sheetRows: unknown[][],
+  headerRowIndex: number
+): SheetHeaderMetadata {
+  const meta: SheetHeaderMetadata = {};
+  const limit = Math.min(sheetRows.length, headerRowIndex);
+  for (let r = 0; r < limit; r++) {
+    const row = sheetRows[r] || [];
+    for (let c = 0; c < row.length - 1; c++) {
+      const label = normalizeText(String(row[c] ?? ''));
+      const value = String(row[c + 1] ?? '').trim();
+      if (!label || !value) continue;
+      if (label === 'curso' && !meta.courseName) meta.courseName = value;
+      else if (label === 'classe' && !meta.classLevel) meta.classLevel = value;
+      else if (label === 'turma' && !meta.classId) meta.classId = value;
+      else if ((label === 'ano letivo' || label === 'ano') && !meta.academicYear) meta.academicYear = value;
+      else if ((label === 'periodo academico' || label === 'periodo') && !meta.period) meta.period = value;
     }
-    if (matriculaColIndex === null && matchesAlias(norm, MATRICULA_ALIASES)) {
-      matriculaColIndex = idx;
-      return;
-    }
-    if (nomeColIndex === null && matchesAlias(norm, NOME_ALIASES)) {
-      nomeColIndex = idx;
-      return;
-    }
-    if (matchesAlias(norm, SUMMARY_IGNORE_ALIASES)) {
-      return;
-    }
-
-    const matchedDisc = matchDiscipline(norm, expectedDisciplines);
-    if (matchedDisc) {
-      if (disciplineColMap[matchedDisc] === null) {
-        disciplineColMap[matchedDisc] = idx;
-      }
-      return;
-    }
-
-    // Any remaining header column that doesn't match metadata/summary/curriculum
-    unmappedExtraCols.push({ colIndex: idx, headerName: header });
-  });
-
-  return {
-    headerRowIndex: bestRowIdx,
-    rawHeaders,
-    orderColIndex,
-    matriculaColIndex,
-    nomeColIndex,
-    disciplineColMap,
-    unmappedExtraCols,
-  };
+  }
+  return meta;
 }
 
 export function validateAndPreviewPautaImport(params: {
@@ -535,6 +726,51 @@ export function validateAndPreviewPautaImport(params: {
     );
   }
 
+  // Check declared metadata in institutional template/export header against active selection
+  const fileMeta = extractSheetMetadata(sheetRows, mapping.headerRowIndex);
+  if (fileMeta.courseName && normalizeText(fileMeta.courseName) !== normalizeText(context.courseName)) {
+    globalWarnings.push(
+      `O cabeçalho do ficheiro declara Curso "${fileMeta.courseName}", mas o destino selecionado é "${context.courseName}".`
+    );
+  }
+  if (fileMeta.classId && normalizeText(fileMeta.classId) !== normalizeText(context.classId)) {
+    globalWarnings.push(
+      `O cabeçalho do ficheiro declara Turma "${fileMeta.classId}", mas o destino selecionado é "${context.classId}".`
+    );
+  }
+  if (fileMeta.academicYear && normalizeText(fileMeta.academicYear) !== normalizeText(context.academicYear)) {
+    globalWarnings.push(
+      `O cabeçalho do ficheiro declara Ano Letivo "${fileMeta.academicYear}", mas o destino selecionado é "${context.academicYear}".`
+    );
+  }
+  if (fileMeta.period && normalizeText(fileMeta.period) !== normalizeText(context.period)) {
+    globalWarnings.push(
+      `O cabeçalho do ficheiro declara Período "${fileMeta.period}", mas o destino selecionado é "${context.period}".`
+    );
+  }
+
+  // Detect duplicate column mapping collisions (same Excel column bound to multiple fields)
+  const colAssignments = new Map<number, string[]>();
+  const registerAssignment = (colIdx: number | null | undefined, label: string) => {
+    if (colIdx === null || colIdx === undefined) return;
+    const list = colAssignments.get(colIdx) || [];
+    list.push(label);
+    colAssignments.set(colIdx, list);
+  };
+  registerAssignment(mapping.matriculaColIndex, 'Matrícula');
+  registerAssignment(mapping.nomeColIndex, 'Nome do Estudante');
+  for (const disc of expectedDisciplines) {
+    registerAssignment(mapping.disciplineColMap[disc], disc);
+  }
+  for (const [colIdx, targets] of colAssignments.entries()) {
+    if (targets.length > 1) {
+      const colLabel = mapping.rawHeaders[colIdx] || `Coluna ${colIdx + 1}`;
+      globalErrors.push(
+        `A coluna "${colLabel}" está associada em duplicado a: ${targets.join(', ')}. Associe colunas distintas para cada campo.`
+      );
+    }
+  }
+
   // Filter extra columns not mapped to any curriculum discipline
   const mappedIndices = new Set<number>(
     Object.values(mapping.disciplineColMap).filter((v): v is number => v !== null)
@@ -561,6 +797,7 @@ export function validateAndPreviewPautaImport(params: {
   const seenMatriculas = new Map<string, number>();
   const rows: PreviewRowItem[] = [];
   const missingStudents: string[] = [];
+  const wrongClassStudents: string[] = [];
   const duplicateMatriculas: string[] = [];
   let invalidGradesCount = 0;
 
@@ -636,6 +873,9 @@ export function validateAndPreviewPautaImport(params: {
           errors.push(
             `Estudante "${matchedStudent.name}" (${effectiveMatricula}) está matriculado em ${matchedStudent.courseName} · ${matchedStudent.classId}, não em ${context.courseName} · ${context.classId}.`
           );
+          if (!wrongClassStudents.includes(effectiveMatricula)) {
+            wrongClassStudents.push(effectiveMatricula);
+          }
         }
         if (
           rawNome &&
@@ -732,6 +972,25 @@ export function validateAndPreviewPautaImport(params: {
       };
     });
 
+  // Check if enrolled students of the target turma are absent from the import
+  const includedMatSet = new Set(
+    included
+      .map((r) => r.matchedStudent?.studentNumber.trim().toLowerCase() || r.rawMatricula.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const missingClassStudents = registeredStudents
+    .filter((s) => s.courseId === context.courseId && s.classId === context.classId)
+    .filter((s) => !includedMatSet.has(s.studentNumber.trim().toLowerCase()))
+    .map((s) => `${s.studentNumber} (${s.name})`);
+
+  if (missingClassStudents.length > 0 && rows.length > 0) {
+    const previewList = missingClassStudents.slice(0, 4).join(', ');
+    const extra = missingClassStudents.length > 4 ? ` e mais ${missingClassStudents.length - 4}` : '';
+    globalWarnings.push(
+      `${missingClassStudents.length} estudante(s) matriculado(s) em ${context.classId} não constam nesta folha: ${previewList}${extra}.`
+    );
+  }
+
   const canConfirm =
     globalErrors.length === 0 &&
     errorRowsCount === 0 &&
@@ -747,6 +1006,8 @@ export function validateAndPreviewPautaImport(params: {
       errorRows: errorRowsCount,
       excludedRows: excludedCount,
       missingStudents,
+      wrongClassStudents,
+      missingClassStudents,
       duplicateMatriculas,
       invalidGradesCount,
       missingDisciplines,
@@ -1028,6 +1289,20 @@ export function getStudentPublishedPautas(
 // EXCEL TEMPLATE & EXPORTERS (.xlsx / .xls)
 // ==========================================
 
+export function sanitizeExcelCell(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  if (value === '') return '';
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+function aoaToSafeSheet(aoa: unknown[][]): XLSX.WorkSheet {
+  const sanitized = aoa.map((row) => row.map((cell) => sanitizeExcelCell(cell)));
+  return XLSX.utils.aoa_to_sheet(sanitized);
+}
+
 function writeWorkbookToArrayBuffer(
   workbook: XLSX.WorkBook,
   format: ExcelExportFormat = 'xlsx'
@@ -1078,7 +1353,7 @@ export function generateOfficialPautaTemplateWorkbook(params: {
     ...disciplines.map(() => ''),
   ]);
 
-  const ws = XLSX.utils.aoa_to_sheet([...headerMetadata, ...studentRows]);
+  const ws = aoaToSafeSheet([...headerMetadata, ...studentRows]);
   ws['!cols'] = [
     { wch: 6 },
     { wch: 16 },
@@ -1089,7 +1364,7 @@ export function generateOfficialPautaTemplateWorkbook(params: {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Pauta Geral');
 
-  const instructionsSheet = XLSX.utils.aoa_to_sheet([
+  const instructionsSheet = aoaToSafeSheet([
     ['INSTRUÇÕES DE PREENCHIMENTO DA PAUTA GERAL — ITPSS'],
     ['1. Não altere os números de matrícula dos estudantes.'],
     ['2. Preencha as notas de cada disciplina na escala oficial de 0 a 20 (decimais com ponto ou vírgula).'],
@@ -1135,7 +1410,7 @@ export function exportPautaGeralWorkbook(
     ['Média da turma', pauta.summary.classAverage],
   ];
 
-  const ws = XLSX.utils.aoa_to_sheet([...header, ...rows, ...summaryRows]);
+  const ws = aoaToSafeSheet([...header, ...rows, ...summaryRows]);
   ws['!cols'] = [
     { wch: 6 },
     { wch: 16 },
@@ -1178,7 +1453,7 @@ export function exportStudentResultsWorkbook(
   });
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([...header, ...rows]);
+  const ws = aoaToSafeSheet([...header, ...rows]);
   ws['!cols'] = [
     { wch: 28 },
     { wch: 14 },
@@ -1201,13 +1476,13 @@ export function exportStudentResultsWorkbook(
           p.academicYear,
           p.classId,
           disc,
-          p.myRow.grades[disc] ?? '-',
+          p.myRow.grades[disc] ?? '—',
           p.myRow.average,
           p.myRow.status,
         ]);
       }
     }
-    const wsPautas = XLSX.utils.aoa_to_sheet(pautaRows);
+    const wsPautas = aoaToSafeSheet(pautaRows);
     wsPautas['!cols'] = [
       { wch: 15 },
       { wch: 13 },
@@ -1250,7 +1525,7 @@ export function exportDisciplineResultsWorkbook(
     return [r.order, r.studentNumber, r.studentName, val, determineAcademicStatus(val)];
   });
 
-  const ws = XLSX.utils.aoa_to_sheet([...header, ...rows]);
+  const ws = aoaToSafeSheet([...header, ...rows]);
   ws['!cols'] = [{ wch: 6 }, { wch: 16 }, { wch: 30 }, { wch: 22 }, { wch: 22 }];
 
   const wb = XLSX.utils.book_new();
@@ -1321,7 +1596,7 @@ export function exportAchievementReportWorkbook(
   }
 
   const wb = XLSX.utils.book_new();
-  const wsSummary = XLSX.utils.aoa_to_sheet([...header, ...rows]);
+  const wsSummary = aoaToSafeSheet([...header, ...rows]);
   wsSummary['!cols'] = [
     { wch: 22 },
     { wch: 12 },
@@ -1339,7 +1614,7 @@ export function exportAchievementReportWorkbook(
   ];
   XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo por Turma');
 
-  const wsDisc = XLSX.utils.aoa_to_sheet(disciplineRows);
+  const wsDisc = aoaToSafeSheet(disciplineRows);
   wsDisc['!cols'] = [
     { wch: 22 },
     { wch: 10 },

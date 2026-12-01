@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type RevealVariant = 'up' | 'left' | 'right' | 'scale' | 'image';
+type RevealVariant = 'up' | 'fade' | 'left' | 'right' | 'scale' | 'image';
 
 type RevealProps = React.HTMLAttributes<HTMLElement> & {
   variant?: RevealVariant;
@@ -30,6 +30,12 @@ export const Reveal: React.FC<RevealProps> = ({
       return;
     }
 
+    const rect = element.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.98) {
+      setIsVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -37,7 +43,7 @@ export const Reveal: React.FC<RevealProps> = ({
           observer.unobserve(element);
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -7% 0px' },
+      { threshold: 0.05, rootMargin: '0px 0px -4% 0px' },
     );
 
     observer.observe(element);

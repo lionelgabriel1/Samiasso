@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,7 +10,6 @@ import {
   History,
   Lock,
   RotateCcw,
-  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -28,6 +27,7 @@ import { useApp } from '../../context/AppContext.tsx';
 import { PautaGeral, PautaPeriod } from '../../types/index.ts';
 import {
   autoDetectSheetStructure,
+  buildColumnMappingFromHeaderRow,
   ColumnMapping,
   downloadExcelBuffer,
   ExcelExportFormat,
@@ -41,6 +41,7 @@ import {
   getStudentPublishedPautas,
   inspectExcelWorkbook,
   ManualRowEdit,
+  MAX_EXCEL_FILE_SIZE_BYTES,
   PautaContextSelection,
   validateAndPreviewPautaImport,
   WorkbookInspectResult,
@@ -96,11 +97,30 @@ export const AdminPautasGerais: React.FC = () => {
   const [importFatalError, setImportFatalError] = useState<string>('');
   const [conflictPauta, setConflictPauta] = useState<PautaGeral | null>(null);
 
+  // Inline grade draft buffer for saved Pauta (commits on blur/Enter)
+  const [editingGradeCell, setEditingGradeCell] = useState<{
+    key: string;
+    value: string;
+  } | null>(null);
+
   // Version comparison modal
   const [selectedVersionView, setSelectedVersionView] = useState<{
     pauta: PautaGeral;
     versionNumber: number;
   } | null>(null);
+
+  // Close open modals on Escape
+  useEffect(() => {
+    if (!conflictPauta && !selectedVersionView) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (conflictPauta) setConflictPauta(null);
+        if (selectedVersionView) setSelectedVersionView(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [conflictPauta, selectedVersionView]);
 
   const selectedCourse = useMemo(
     () => courses.find((c) => c.id === courseId) || courses[0],
@@ -146,6 +166,20 @@ export const AdminPautasGerais: React.FC = () => {
     [pautasGerais, courseId, classId, academicYear, period]
   );
 
+  const effectiveExportDiscipline = useMemo(() => {
+    if (!activePauta) return '';
+    return activePauta.disciplines.includes(selectedExportDiscipline)
+      ? selectedExportDiscipline
+      : activePauta.disciplines[0] || '';
+  }, [activePauta, selectedExportDiscipline]);
+
+  const effectiveExportStudentNumber = useMemo(() => {
+    if (!activePauta) return '';
+    return activePauta.rows.some((r) => r.studentNumber === selectedExportStudentNumber)
+      ? selectedExportStudentNumber
+      : activePauta.rows[0]?.studentNumber || '';
+  }, [activePauta, selectedExportStudentNumber]);
+
   // Keep classId synced when course changes
   const handleCourseChange = (nextCourseId: string) => {
     setCourseId(nextCourseId);
@@ -186,7 +220,7 @@ export const AdminPautasGerais: React.FC = () => {
     ignoreExtraColumns,
   ]);
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = (format: ExcelExportFormat = 'xlsx') => {
     const buffer = generateOfficialPautaTemplateWorkbook({
       courseName: contextSelection.courseName,
       classLevel: contextSelection.classLevel,
@@ -195,12 +229,12 @@ export const AdminPautasGerais: React.FC = () => {
       period: contextSelection.period,
       students: studentsInTurma,
       disciplines: expectedDisciplines,
-      format: 'xlsx',
+      format,
     });
     const safeTurma = classId.replace(/\s+/g, '_');
     const safePeriod = period.replace(/\s+/g, '_');
-    downloadExcelBuffer(buffer, `Modelo_Pauta_ITPSS_${safeTurma}_${safePeriod}.xlsx`);
-    showToast(`Modelo oficial descarregado para ${contextSelection.courseName} (${classId}).`);
+    downloadExcelBuffer(buffer, `Modelo_Pauta_ITPSS_${safeTurma}_${safePeriod}.${format}`);
+    showToast(`Modelo oficial (.${format}) descarregado para ${contextSelection.courseName} (${classId}).`);
   };
 
   const resetImportWorkspace = () => {
@@ -227,12 +261,29 @@ export const AdminPautasGerais: React.FC = () => {
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext !== 'xlsx' && ext !== 'xls') {
       setWorkbookData(null);
+      setColumnMapping(null);
       setImportFatalError('Formato inválido. Selecione um ficheiro Excel (.xlsx ou .xls).');
       return;
     }
 
+    if (file.size === 0) {
+      setWorkbookData(null);
+      setColumnMapping(null);
+      setImportFatalError('O ficheiro selecionado está vazio (0 bytes).');
+      return;
+    }
+
+    if (file.size > MAX_EXCEL_FILE_SIZE_BYTES) {
+      setWorkbookData(null);
+      setColumnMapping(null);
+      setImportFatalError(
+        'O ficheiro excede o tamanho máximo permitido de 5 MB para importação segura.'
+      );
+      return;
+    }
+
     const buffer = await file.arrayBuffer();
-    const inspected = inspectExcelWorkbook(buffer);
+    const inspected = inspectExcelWorkbook(buffer, file.name);
     if (!inspected.ok) {
       setWorkbookData(null);
       setColumnMapping(null);
@@ -263,13 +314,7 @@ export const AdminPautasGerais: React.FC = () => {
     if (!workbookData || !selectedSheet) return;
     const rows = workbookData.sheets[selectedSheet] || [];
     const safeIdx = Math.max(0, Math.min(rows.length - 1, nextRowZeroBased));
-    const sliced = rows.slice(safeIdx);
-    const redetected = autoDetectSheetStructure(sliced, expectedDisciplines);
-    setColumnMapping({
-      ...redetected,
-      headerRowIndex: safeIdx,
-      rawHeaders: (rows[safeIdx] || []).map((c, idx) => String(c ?? '').trim() || `Coluna ${idx + 1}`),
-    });
+    setColumnMapping(buildColumnMappingFromHeaderRow(rows, safeIdx, expectedDisciplines));
   };
 
   const handleUpdateCellEdit = (rowKey: string, field: 'matricula' | string, value: string) => {
@@ -347,21 +392,22 @@ export const AdminPautasGerais: React.FC = () => {
   };
 
   const handleExportByDiscipline = () => {
-    if (!activePauta) return;
-    const disc = selectedExportDiscipline || activePauta.disciplines[0];
-    if (!disc) return;
-    const buffer = exportDisciplineResultsWorkbook(activePauta, disc, exportFormat);
+    if (!activePauta || !effectiveExportDiscipline) return;
+    const buffer = exportDisciplineResultsWorkbook(
+      activePauta,
+      effectiveExportDiscipline,
+      exportFormat
+    );
     downloadExcelBuffer(
       buffer,
-      `Resultados_${disc.replace(/\s+/g, '_')}_${activePauta.classId.replace(/\s+/g, '_')}.${exportFormat}`
+      `Resultados_${effectiveExportDiscipline.replace(/\s+/g, '_')}_${activePauta.classId.replace(/\s+/g, '_')}.${exportFormat}`
     );
-    showToast(`Resultados de ${disc} exportados em .${exportFormat}.`);
+    showToast(`Resultados de ${effectiveExportDiscipline} exportados em .${exportFormat}.`);
   };
 
   const handleExportIndividualStudent = () => {
-    if (!activePauta) return;
-    const mat = selectedExportStudentNumber || activePauta.rows[0]?.studentNumber;
-    const stu = students.find((s) => s.studentNumber === mat);
+    if (!activePauta || !effectiveExportStudentNumber) return;
+    const stu = students.find((s) => s.studentNumber === effectiveExportStudentNumber);
     if (!stu) return;
     const pubViews = getStudentPublishedPautas(pautasGerais, stu.studentNumber);
     const buffer = exportStudentResultsWorkbook(stu, pubViews, exportFormat);
@@ -407,15 +453,15 @@ export const AdminPautasGerais: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header & Sub-Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4">
+        <div className="min-w-0">
           <h2 className="text-2xl font-black text-[#10385F]">Pautas Gerais & Resultados</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Importação Excel (.xlsx/.xls), validação curricular por matrícula, publicação controlada e relatórios
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl self-start">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-xl self-start max-w-full shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('gestao')}
@@ -463,7 +509,7 @@ export const AdminPautasGerais: React.FC = () => {
       {activeTab === 'gestao' && (
         <div className="space-y-6">
           {/* Context Filter & Template / Upload Actions */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+          <div className="surface-card p-5 rounded-2xl space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Curso</label>
@@ -502,7 +548,11 @@ export const AdminPautasGerais: React.FC = () => {
                 <select
                   aria-label="Selecionar turma"
                   value={classId}
-                  onChange={(e) => setClassId(e.target.value)}
+                  onChange={(e) => {
+                    const nextClass = e.target.value;
+                    setClassId(nextClass);
+                    setClassLevel(nextClass.startsWith('11') ? '11.ª Classe' : '10.ª Classe');
+                  }}
                   className="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1456A0]"
                 >
                   {availableClasses.map((cls) => (
@@ -546,7 +596,7 @@ export const AdminPautasGerais: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="pt-3 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               <div className="text-xs text-slate-500">
                 <span className="font-semibold text-[#10385F]">Disciplinas do plano curricular:</span>{' '}
                 {expectedDisciplines.join(' · ')}
@@ -559,11 +609,20 @@ export const AdminPautasGerais: React.FC = () => {
               <div className="flex items-center gap-2.5 flex-wrap">
                 <button
                   type="button"
-                  onClick={handleDownloadTemplate}
+                  onClick={() => handleDownloadTemplate('xlsx')}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#10385F] text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <Download className="w-4 h-4 text-[#1456A0]" />
-                  <span>Descarregar Modelo Oficial (.xlsx)</span>
+                  <span>Modelo Oficial (.xlsx)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDownloadTemplate('xls')}
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#10385F] text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-4 h-4 text-[#1456A0]" />
+                  <span>Modelo (.xls)</span>
                 </button>
 
                 <input
@@ -826,6 +885,69 @@ export const AdminPautasGerais: React.FC = () => {
                   </div>
                 )}
 
+                {previewResult.report.globalWarnings.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+                    <div className="font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4 text-amber-600" />
+                      <span>Avisos de contexto e integridade da turma:</span>
+                    </div>
+                    {previewResult.report.globalWarnings.map((warn, idx) => (
+                      <p key={idx}>• {warn}</p>
+                    ))}
+                  </div>
+                )}
+
+                {(previewResult.report.missingStudents.length > 0 ||
+                  previewResult.report.duplicateMatriculas.length > 0 ||
+                  previewResult.report.wrongClassStudents.length > 0 ||
+                  previewResult.report.invalidGradesCount > 0) && (
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
+                    <div className="font-bold text-[#10385F]">
+                      Resumo detalhado dos problemas detetados nas linhas:
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                      {previewResult.report.missingStudents.length > 0 && (
+                        <div className="p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-800">
+                          <span className="font-bold block">
+                            Matrículas inexistentes ({previewResult.report.missingStudents.length}):
+                          </span>
+                          <span className="font-mono">
+                            {previewResult.report.missingStudents.join(', ')}
+                          </span>
+                        </div>
+                      )}
+                      {previewResult.report.duplicateMatriculas.length > 0 && (
+                        <div className="p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-800">
+                          <span className="font-bold block">
+                            Matrículas duplicadas ({previewResult.report.duplicateMatriculas.length}):
+                          </span>
+                          <span className="font-mono">
+                            {previewResult.report.duplicateMatriculas.join(', ')}
+                          </span>
+                        </div>
+                      )}
+                      {previewResult.report.wrongClassStudents.length > 0 && (
+                        <div className="p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-800">
+                          <span className="font-bold block">
+                            Fora da turma selecionada ({previewResult.report.wrongClassStudents.length}):
+                          </span>
+                          <span className="font-mono">
+                            {previewResult.report.wrongClassStudents.join(', ')}
+                          </span>
+                        </div>
+                      )}
+                      {previewResult.report.invalidGradesCount > 0 && (
+                        <div className="p-2 rounded-lg bg-amber-50/70 border border-amber-200 text-amber-900">
+                          <span className="font-bold block">
+                            Notas inválidas / omissas ({previewResult.report.invalidGradesCount}):
+                          </span>
+                          <span>Corrija diretamente na tabela abaixo (0 a 20).</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {previewResult.report.errorRows > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
                     <span>
@@ -847,17 +969,17 @@ export const AdminPautasGerais: React.FC = () => {
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                      <th className="py-2.5 px-3">Linha</th>
-                      <th className="py-2.5 px-3">Matrícula</th>
-                      <th className="py-2.5 px-3">Nome do Estudante</th>
+                      <th scope="col" className="py-2.5 px-3">Linha</th>
+                      <th scope="col" className="py-2.5 px-3">Matrícula</th>
+                      <th scope="col" className="py-2.5 px-3">Nome do Estudante</th>
                       {expectedDisciplines.map((d) => (
-                        <th key={d} className="py-2.5 px-2 text-center whitespace-nowrap">
+                        <th key={d} scope="col" className="py-2.5 px-2 text-center whitespace-nowrap">
                           {d}
                         </th>
                       ))}
-                      <th className="py-2.5 px-3 text-right">Média</th>
-                      <th className="py-2.5 px-3">Validação</th>
-                      <th className="py-2.5 px-3 text-right">Ação</th>
+                      <th scope="col" className="py-2.5 px-3 text-right">Média</th>
+                      <th scope="col" className="py-2.5 px-3">Validação</th>
+                      <th scope="col" className="py-2.5 px-3 text-right">Ação</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -996,7 +1118,7 @@ export const AdminPautasGerais: React.FC = () => {
           {/* ACTIVE PAUTA GERAL FOR SELECTED TURMA/PERIOD */}
           {/* ========================================== */}
           {activePauta ? (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="surface-card rounded-2xl overflow-hidden">
               {/* Header & Publication Bar */}
               <div className="p-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div className="space-y-1">
@@ -1071,7 +1193,7 @@ export const AdminPautasGerais: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs min-w-0 w-full xl:w-auto">
                   <button
                     type="button"
                     onClick={handleExportFullPauta}
@@ -1081,12 +1203,12 @@ export const AdminPautasGerais: React.FC = () => {
                     <span>Pauta Completa da Turma</span>
                   </button>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 w-full sm:w-auto">
                     <select
                       aria-label="Selecionar disciplina para exportar"
-                      value={selectedExportDiscipline || activePauta.disciplines[0] || ''}
+                      value={effectiveExportDiscipline}
                       onChange={(e) => setSelectedExportDiscipline(e.target.value)}
-                      className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white"
+                      className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white min-w-0 max-w-full flex-1 sm:flex-initial"
                     >
                       {activePauta.disciplines.map((d) => (
                         <option key={d} value={d}>
@@ -1103,12 +1225,12 @@ export const AdminPautasGerais: React.FC = () => {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 w-full sm:w-auto">
                     <select
                       aria-label="Selecionar estudante para exportar"
-                      value={selectedExportStudentNumber || activePauta.rows[0]?.studentNumber || ''}
+                      value={effectiveExportStudentNumber}
                       onChange={(e) => setSelectedExportStudentNumber(e.target.value)}
-                      className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white"
+                      className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white min-w-0 max-w-full flex-1 sm:flex-initial"
                     >
                       {activePauta.rows.map((r) => (
                         <option key={r.studentNumber} value={r.studentNumber}>
@@ -1175,16 +1297,16 @@ export const AdminPautasGerais: React.FC = () => {
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                      <th className="py-3 px-4 w-12 text-center">Nº</th>
-                      <th className="py-3 px-4">Matrícula</th>
-                      <th className="py-3 px-4">Nome do estudante</th>
+                      <th scope="col" className="py-3 px-4 w-12 text-center">Nº</th>
+                      <th scope="col" className="py-3 px-4">Matrícula</th>
+                      <th scope="col" className="py-3 px-4">Nome do estudante</th>
                       {activePauta.disciplines.map((d) => (
-                        <th key={d} className="py-3 px-3 text-center whitespace-nowrap">
+                        <th key={d} scope="col" className="py-3 px-3 text-center whitespace-nowrap">
                           {d}
                         </th>
                       ))}
-                      <th className="py-3 px-4 text-right">Média</th>
-                      <th className="py-3 px-4 text-right">Situação</th>
+                      <th scope="col" className="py-3 px-4 text-right">Média</th>
+                      <th scope="col" className="py-3 px-4 text-right">Situação</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1198,30 +1320,67 @@ export const AdminPautasGerais: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 font-bold text-[#10385F]">{row.studentName}</td>
 
-                        {activePauta.disciplines.map((disc) => (
-                          <td key={disc} className="py-2.5 px-2 text-center">
-                            <input
-                              type="number"
-                              min={0}
-                              max={20}
-                              step={0.1}
-                              aria-label={`Nota ${disc} de ${row.studentName}`}
-                              value={row.grades[disc] ?? 0}
-                              onChange={(e) => {
-                                const v = parseFloat(e.target.value);
-                                if (!isNaN(v)) {
-                                  updatePautaGeralCellGrade(
-                                    activePauta.id,
-                                    row.studentNumber,
-                                    disc,
-                                    v
-                                  );
+                        {activePauta.disciplines.map((disc) => {
+                          const cellKey = `${activePauta.id}::${row.studentNumber}::${disc}`;
+                          const isEditingThisCell = editingGradeCell?.key === cellKey;
+                          const displayValue = isEditingThisCell
+                            ? editingGradeCell.value
+                            : String(row.grades[disc] ?? 0);
+
+                          const commitCellEdit = () => {
+                            if (!isEditingThisCell) return;
+                            const raw = editingGradeCell.value.replace(',', '.').trim();
+                            const v = parseFloat(raw);
+                            setEditingGradeCell(null);
+                            if (
+                              Number.isFinite(v) &&
+                              v >= 0 &&
+                              v <= 20 &&
+                              v !== (row.grades[disc] ?? 0)
+                            ) {
+                              updatePautaGeralCellGrade(
+                                activePauta.id,
+                                row.studentNumber,
+                                disc,
+                                Math.round(v * 10) / 10
+                              );
+                            }
+                          };
+
+                          return (
+                            <td key={disc} className="py-2.5 px-2 text-center">
+                              <input
+                                type="number"
+                                min={0}
+                                max={20}
+                                step={0.1}
+                                aria-label={`Nota ${disc} de ${row.studentName}`}
+                                value={displayValue}
+                                onFocus={() =>
+                                  setEditingGradeCell({
+                                    key: cellKey,
+                                    value: String(row.grades[disc] ?? 0),
+                                  })
                                 }
-                              }}
-                              className="w-16 py-1 px-1.5 text-center text-xs font-bold tabular-nums rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1456A0] focus:outline-none"
-                            />
-                          </td>
-                        ))}
+                                onChange={(e) =>
+                                  setEditingGradeCell({
+                                    key: cellKey,
+                                    value: e.target.value,
+                                  })
+                                }
+                                onBlur={commitCellEdit}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    (e.currentTarget as HTMLInputElement).blur();
+                                  } else if (e.key === 'Escape') {
+                                    setEditingGradeCell(null);
+                                  }
+                                }}
+                                className="w-16 py-1 px-1.5 text-center text-xs font-bold tabular-nums rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1456A0] focus:outline-none"
+                              />
+                            </td>
+                          );
+                        })}
 
                         <td className="py-3 px-4 text-right font-black text-sm text-[#1456A0] tabular-nums">
                           {row.average.toFixed(1)}
@@ -1247,7 +1406,7 @@ export const AdminPautasGerais: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center space-y-3">
+            <div className="surface-card p-10 rounded-2xl text-center space-y-3">
               <FileSpreadsheet className="w-10 h-10 text-slate-300 mx-auto" />
               <h3 className="text-base font-extrabold text-[#10385F]">
                 Nenhuma Pauta Geral registada para {contextSelection.courseName} · {classId} ({period})
@@ -1257,7 +1416,7 @@ export const AdminPautasGerais: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={handleDownloadTemplate}
+                onClick={() => handleDownloadTemplate('xlsx')}
                 className="px-4 py-2 bg-[#1456A0] hover:bg-[#10385F] text-white text-xs font-bold rounded-xl cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
@@ -1304,25 +1463,25 @@ export const AdminPautasGerais: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+            <div className="surface-card p-5 rounded-2xl">
               <span className="text-xs text-slate-500 block">Pautas Gerais Registadas</span>
               <span className="text-2xl font-black text-[#10385F] mt-1 block tabular-nums">
                 {reportStats.totalPautas}
               </span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+            <div className="surface-card p-5 rounded-2xl">
               <span className="text-xs text-slate-500 block">Pautas Publicadas</span>
               <span className="text-2xl font-black text-emerald-700 mt-1 block tabular-nums">
                 {reportStats.publishedCount}
               </span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+            <div className="surface-card p-5 rounded-2xl">
               <span className="text-xs text-slate-500 block">Taxa Média de Aprovação</span>
               <span className="text-2xl font-black text-[#1456A0] mt-1 block tabular-nums">
                 {reportStats.avgPassRate}%
               </span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+            <div className="surface-card p-5 rounded-2xl">
               <span className="text-xs text-slate-500 block">Média Global das Turmas</span>
               <span className="text-2xl font-black text-[#10385F] mt-1 block tabular-nums">
                 {reportStats.avgClassGrade.toFixed(1)}
@@ -1331,12 +1490,12 @@ export const AdminPautasGerais: React.FC = () => {
           </div>
 
           {reportStats.chartData.length > 0 && (
-            <div className="bg-white p-6 rounded-2xl border border-slate-200">
+            <div className="surface-card p-6 rounded-2xl">
               <h4 className="text-sm font-extrabold text-[#10385F] mb-4">
                 Distribuição de Aproveitamento por Turma e Período
               </h4>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="h-64 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={240}>
                   <BarChart data={reportStats.chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                     <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
@@ -1352,20 +1511,20 @@ export const AdminPautasGerais: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="surface-card rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                    <th className="py-3 px-4">Curso / Turma</th>
-                    <th className="py-3 px-4">Ano / Período</th>
-                    <th className="py-3 px-4">Estado</th>
-                    <th className="py-3 px-4 text-right">Estudantes</th>
-                    <th className="py-3 px-4 text-right">Aprovados</th>
-                    <th className="py-3 px-4 text-right">Recurso</th>
-                    <th className="py-3 px-4 text-right">Reprovados</th>
-                    <th className="py-3 px-4 text-right">Aprovação</th>
-                    <th className="py-3 px-4 text-right">Média</th>
+                    <th scope="col" className="py-3 px-4">Curso / Turma</th>
+                    <th scope="col" className="py-3 px-4">Ano / Período</th>
+                    <th scope="col" className="py-3 px-4">Estado</th>
+                    <th scope="col" className="py-3 px-4 text-right">Estudantes</th>
+                    <th scope="col" className="py-3 px-4 text-right">Aprovados</th>
+                    <th scope="col" className="py-3 px-4 text-right">Recurso</th>
+                    <th scope="col" className="py-3 px-4 text-right">Reprovados</th>
+                    <th scope="col" className="py-3 px-4 text-right">Aprovação</th>
+                    <th scope="col" className="py-3 px-4 text-right">Média</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1413,7 +1572,7 @@ export const AdminPautasGerais: React.FC = () => {
       {activeTab === 'auditoria' && (
         <div className="space-y-6">
           {/* Version History per Pauta */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+          <div className="surface-card p-6 rounded-2xl space-y-4">
             <div>
               <h3 className="text-base font-extrabold text-[#10385F]">
                 Versões Guardadas por Pauta Geral
@@ -1433,7 +1592,7 @@ export const AdminPautasGerais: React.FC = () => {
                     <div className="font-bold text-[#10385F]">
                       {p.courseName} · {p.classId} · {p.academicYear} · {p.period}
                     </div>
-                    <div className="text-slate-500 mt-0.5">
+                    <div className="text-slate-500 mt-0.5 tabular-nums">
                       Versão atual: <strong>v{p.version}</strong> · {p.versions.length} versão(ões) anterior(es) arquivada(s)
                     </div>
                   </div>
@@ -1459,7 +1618,7 @@ export const AdminPautasGerais: React.FC = () => {
           </div>
 
           {/* Complete Audit Log Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="surface-card rounded-2xl overflow-hidden">
             <div className="p-5 border-b border-slate-200">
               <h3 className="text-base font-extrabold text-[#10385F]">
                 Registo de Auditoria de Importações e Alterações
@@ -1469,13 +1628,13 @@ export const AdminPautasGerais: React.FC = () => {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                    <th className="py-3 px-4">Data / Hora</th>
-                    <th className="py-3 px-4">Ação</th>
-                    <th className="py-3 px-4">Turma / Período</th>
-                    <th className="py-3 px-4">Ficheiro</th>
-                    <th className="py-3 px-4 text-right">Registos</th>
-                    <th className="py-3 px-4">Operador</th>
-                    <th className="py-3 px-4">Detalhes</th>
+                    <th scope="col" className="py-3 px-4">Data / Hora</th>
+                    <th scope="col" className="py-3 px-4">Ação</th>
+                    <th scope="col" className="py-3 px-4">Turma / Período</th>
+                    <th scope="col" className="py-3 px-4">Ficheiro</th>
+                    <th scope="col" className="py-3 px-4 text-right">Registos</th>
+                    <th scope="col" className="py-3 px-4">Operador</th>
+                    <th scope="col" className="py-3 px-4">Detalhes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1598,8 +1757,9 @@ export const AdminPautasGerais: React.FC = () => {
                 </div>
                 <button
                   type="button"
+                  aria-label="Fechar versão arquivada"
                   onClick={() => setSelectedVersionView(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1609,14 +1769,14 @@ export const AdminPautasGerais: React.FC = () => {
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                      <th className="py-2 px-3">Matrícula</th>
-                      <th className="py-2 px-3">Estudante</th>
+                      <th scope="col" className="py-2 px-3">Matrícula</th>
+                      <th scope="col" className="py-2 px-3">Estudante</th>
                       {selectedVersionView.pauta.disciplines.map((d) => (
-                        <th key={d} className="py-2 px-2 text-center">
+                        <th key={d} scope="col" className="py-2 px-2 text-center">
                           {d}
                         </th>
                       ))}
-                      <th className="py-2 px-3 text-right">Média</th>
+                      <th scope="col" className="py-2 px-3 text-right">Média</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
